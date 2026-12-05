@@ -1,0 +1,281 @@
+import {
+  CalendarDays,
+  Columns2,
+  FilePlus2,
+  GripVertical,
+  Network,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  clearActiveDrag,
+  DRAG_MIME_FILE,
+  type DraggedFilePayload,
+  setActiveDrag,
+} from '../../lib/dragTypes';
+import { stripKnownExtension } from '../../lib/vaultUrl';
+import { useUiStore } from '../../store/useUiStore';
+import { useVaultStore } from '../../store/useVaultStore';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import type { PaneId } from '../../types/workspace';
+import { NoteEditor } from '../editor/NoteEditor';
+import { GraphView } from '../graph/GraphView';
+import { FileKindIcon } from '../sidebar/FileKindIcon';
+import { CanvasPlaceholder } from '../viewers/CanvasPlaceholder';
+import { ImageViewer } from '../viewers/ImageViewer';
+import { PdfViewer } from '../viewers/PdfViewer';
+
+interface PaneContainerProps {
+  paneId: PaneId;
+}
+
+export function PaneContainer({ paneId }: PaneContainerProps) {
+  const view = useWorkspaceStore((s) => s.panes[paneId]);
+  const activePane = useWorkspaceStore((s) => s.activePane);
+  const splitEnabled = useWorkspaceStore((s) => s.splitEnabled);
+  const setActivePane = useWorkspaceStore((s) => s.setActivePane);
+  const toggleSplit = useWorkspaceStore((s) => s.toggleSplit);
+  const closeSplitPane = useWorkspaceStore((s) => s.closeSplitPane);
+  const openFile = useWorkspaceStore((s) => s.openFile);
+  const openGraphView = useWorkspaceStore((s) => s.openGraphView);
+
+  const createNote = useVaultStore((s) => s.createNote);
+  const openOrCreateDailyNote = useVaultStore((s) => s.openOrCreateDailyNote);
+  const openCommandPalette = useUiStore((s) => s.openCommandPalette);
+  const openPrompt = useUiStore((s) => s.openPrompt);
+
+  const isActive = activePane === paneId;
+  const isHeaderDraggable = view.type === 'file' || view.type === 'graph';
+
+  const handleHeaderDragStart = (e: React.DragEvent) => {
+    if (!isHeaderDraggable) return;
+    let payload: DraggedFilePayload;
+    if (view.type === 'graph') {
+      payload = {
+        viewType: 'graph',
+        name: 'Graph View',
+        sourcePaneId: paneId,
+      };
+    } else if (view.type === 'file') {
+      const fileName = view.path.split('/').pop() || view.path;
+      const displayName =
+        view.kind === 'note' || view.kind === 'canvas'
+          ? stripKnownExtension(fileName)
+          : fileName;
+      payload = {
+        viewType: 'file',
+        path: view.path,
+        kind: view.kind,
+        name: displayName,
+        sourcePaneId: paneId,
+      };
+    } else {
+      return;
+    }
+
+    e.stopPropagation();
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(DRAG_MIME_FILE, JSON.stringify(payload));
+    setActiveDrag({ file: payload, treeNode: null });
+  };
+
+  const titleColorClass =
+    splitEnabled && !isActive
+      ? 'text-[var(--text-secondary)]'
+      : 'text-[var(--text-primary)]';
+
+  const renderHeaderTitle = () => {
+    if (view.type === 'graph') {
+      return (
+        <div
+          draggable
+          onDragStart={handleHeaderDragStart}
+          onDragEnd={() => clearActiveDrag()}
+          title="Seret header ini untuk memindah atau menukar panel"
+          className={`group/tab flex cursor-grab items-center gap-1.5 px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing ${titleColorClass}`}
+        >
+          <GripVertical className="h-3 w-3 text-[var(--text-muted)] opacity-0 transition-opacity group-hover/tab:opacity-100" />
+          <Network className="h-3.5 w-3.5 text-sky-500" />
+          <span>Graph View</span>
+        </div>
+      );
+    }
+    if (view.type === 'file') {
+      const segments = view.path.split('/');
+      const fileName = segments[segments.length - 1] || view.path;
+      const displayName =
+        view.kind === 'note' || view.kind === 'canvas'
+          ? stripKnownExtension(fileName)
+          : fileName;
+      return (
+        <div
+          draggable
+          onDragStart={handleHeaderDragStart}
+          onDragEnd={() => clearActiveDrag()}
+          title="Seret tab ini ke kiri/kanan untuk Split View atau tukar posisi"
+          className="group/tab flex min-w-0 cursor-grab items-center gap-1.5 px-1.5 py-0.5 text-xs transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing"
+        >
+          <GripVertical className="h-3 w-3 shrink-0 text-[var(--text-muted)] opacity-0 transition-opacity group-hover/tab:opacity-100" />
+          <FileKindIcon kind={view.kind} className="h-3.5 w-3.5 shrink-0" />
+          <span className={`truncate font-medium ${titleColorClass}`}>
+            {displayName}
+          </span>
+          {segments.length > 1 && (
+            <span className="hidden truncate text-[11px] text-[var(--text-muted)] md:inline">
+              ({segments.slice(0, -1).join('/')})
+            </span>
+          )}
+        </div>
+      );
+    }
+    return (
+      <span
+        className={`text-xs ${
+          splitEnabled && isActive
+            ? 'font-medium text-[var(--text-primary)]'
+            : 'text-[var(--text-muted)]'
+        }`}
+      >
+        {paneId === 'left' ? 'Panel Utama' : 'Panel Sekunder'}
+      </span>
+    );
+  };
+
+  const renderBody = () => {
+    if (view.type === 'graph') {
+      return <GraphView />;
+    }
+
+    if (view.type === 'file') {
+      switch (view.kind) {
+        case 'note':
+          return <NoteEditor key={view.path} filePath={view.path} />;
+        case 'pdf':
+          return <PdfViewer key={view.path} filePath={view.path} />;
+        case 'image':
+          return <ImageViewer key={view.path} filePath={view.path} />;
+        case 'canvas':
+          return <CanvasPlaceholder filePath={view.path} />;
+        default:
+          return null;
+      }
+    }
+
+    return (
+      <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+        <div className="max-w-sm">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            {splitEnabled ? 'Panel Siap Digunakan' : 'Belum Ada Halaman Dibuka'}
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            Pilih atau seret file dari sidebar ke kiri/kanan area ini untuk membuka
+            Split View ala Zen Browser.
+          </p>
+
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                openPrompt({
+                  mode: 'input',
+                  title: 'Buat Catatan Baru',
+                  placeholder: 'Judul catatan...',
+                  confirmLabel: 'Buat',
+                  onConfirm: async (val) => {
+                    const p = await createNote(val);
+                    openFile(p, 'note', paneId);
+                  },
+                })
+              }
+              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <FilePlus2 className="h-3.5 w-3.5 text-sky-500" />
+              <span>Catatan Baru</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void openOrCreateDailyNote(paneId)}
+              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-emerald-500" />
+              <span>Daily Note</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openGraphView(paneId)}
+              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <Network className="h-3.5 w-3.5 text-sky-500" />
+              <span>Graph View</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <Search className="h-3.5 w-3.5 text-violet-500" />
+              <span>Cari (Ctrl+K)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <section
+      onMouseDown={() => setActivePane(paneId)}
+      className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-none bg-[var(--bg-primary)]"
+    >
+      {/* Pane Top Bar with subtle 2px top accent bar for active split pane */}
+      <header
+        className={`flex h-10 shrink-0 items-center justify-between gap-2 border-t-2 border-b border-b-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 px-2.5 transition-colors ${
+          splitEnabled && isActive
+            ? 'border-t-[var(--accent)]'
+            : 'border-t-transparent'
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          {renderHeaderTitle()}
+        </div>
+
+        <div className="flex items-center gap-1">
+          {(!splitEnabled || paneId === 'left') && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSplit();
+              }}
+              title={splitEnabled ? 'Tutup Split View (Ctrl+\\)' : 'Buka Split View (Ctrl+\\)'}
+              className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
+                splitEnabled
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Split</span>
+            </button>
+          )}
+          {splitEnabled && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeSplitPane(paneId);
+              }}
+              title="Tutup Panel Ini"
+              className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Pane Content */}
+      <div className="min-h-0 flex-1 overflow-hidden">{renderBody()}</div>
+    </section>
+  );
+}
