@@ -6,6 +6,7 @@ import {
   getLocalDateString,
   parseNoteJson,
 } from '../lib/noteUtils';
+import { createEmptyCanvasDocument } from '../lib/canvasUtils';
 import {
   getBaseName,
   getParentDir,
@@ -76,6 +77,7 @@ interface VaultState {
   expandFolder: (folderPath: string) => void;
 
   createNote: (title: string, parentDir?: string) => Promise<string>;
+  createCanvas: (title: string, parentDir?: string) => Promise<string>;
   createFolder: (name: string, parentDir?: string) => Promise<string>;
   renameItem: (oldPath: string, newName: string) => Promise<string>;
   deleteItem: (targetPath: string) => Promise<void>;
@@ -201,6 +203,28 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     }
 
     const doc = createEmptyNote(title.trim() || candidateStem);
+    await window.nobsidian.writeFile(relPath, JSON.stringify(doc, null, 2));
+    if (parentDir) {
+      get().expandFolder(parentDir);
+    }
+    await get().refreshTree();
+    return relPath;
+  },
+
+  createCanvas: async (title, parentDir = '') => {
+    const cleanStem = sanitizeFileStem(stripKnownExtension(title)) || 'Canvas Baru';
+    const existingPaths = new Set(get().flatItems.map((n) => n.path.toLowerCase()));
+
+    let candidateStem = cleanStem;
+    let counter = 1;
+    let relPath = joinRelPath(parentDir, `${candidateStem}.canvas.json`);
+    while (existingPaths.has(relPath.toLowerCase())) {
+      candidateStem = `${cleanStem} ${counter}`;
+      relPath = joinRelPath(parentDir, `${candidateStem}.canvas.json`);
+      counter += 1;
+    }
+
+    const doc = createEmptyCanvasDocument();
     await window.nobsidian.writeFile(relPath, JSON.stringify(doc, null, 2));
     if (parentDir) {
       get().expandFolder(parentDir);

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { FileNode } from '../types/vault';
 
+export type RightPanelTab = 'outline';
+
 export interface PromptModalConfig {
   mode: 'input' | 'confirm';
   title: string;
@@ -18,19 +20,29 @@ export interface ContextMenuState {
   node: FileNode | null;
 }
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   id: number;
   text: string;
   variant: 'info' | 'error' | 'success';
+  action?: ToastAction;
 }
 
 interface UiState {
   commandPaletteOpen: boolean;
   templateModalOpen: boolean;
   templateTargetDir: string;
+  settingsModalOpen: boolean;
+  settingsTab: 'gcal';
   promptModal: PromptModalConfig | null;
   contextMenu: ContextMenuState | null;
   toast: ToastMessage | null;
+  rightPanelOpen: boolean;
+  rightPanelTab: RightPanelTab;
 
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
@@ -39,13 +51,25 @@ interface UiState {
   openTemplateModal: (targetDir?: string) => void;
   closeTemplateModal: () => void;
 
+  openSettingsModal: (tab?: 'gcal') => void;
+  closeSettingsModal: () => void;
+
   openPrompt: (config: PromptModalConfig) => void;
   closePrompt: () => void;
 
   openContextMenu: (state: ContextMenuState) => void;
   closeContextMenu: () => void;
 
-  showToast: (text: string, variant?: ToastMessage['variant']) => void;
+  toggleRightPanel: () => void;
+  openRightPanel: (tab?: RightPanelTab) => void;
+  closeRightPanel: () => void;
+  setRightPanelTab: (tab: RightPanelTab) => void;
+
+  showToast: (
+    text: string,
+    variant?: ToastMessage['variant'],
+    action?: ToastAction,
+  ) => void;
   clearToast: () => void;
 }
 
@@ -55,9 +79,13 @@ export const useUiStore = create<UiState>((set) => ({
   commandPaletteOpen: false,
   templateModalOpen: false,
   templateTargetDir: '',
+  settingsModalOpen: false,
+  settingsTab: 'gcal',
   promptModal: null,
   contextMenu: null,
   toast: null,
+  rightPanelOpen: false,
+  rightPanelTab: 'outline',
 
   openCommandPalette: () => set({ commandPaletteOpen: true, contextMenu: null }),
   closeCommandPalette: () => set({ commandPaletteOpen: false }),
@@ -68,21 +96,33 @@ export const useUiStore = create<UiState>((set) => ({
     set({ templateModalOpen: true, templateTargetDir: targetDir, contextMenu: null }),
   closeTemplateModal: () => set({ templateModalOpen: false }),
 
+  openSettingsModal: (tab = 'gcal') =>
+    set({ settingsModalOpen: true, settingsTab: tab, contextMenu: null }),
+  closeSettingsModal: () => set({ settingsModalOpen: false }),
+
   openPrompt: (config) => set({ promptModal: config, contextMenu: null }),
   closePrompt: () => set({ promptModal: null }),
 
   openContextMenu: (state) => set({ contextMenu: state }),
   closeContextMenu: () => set({ contextMenu: null }),
 
-  showToast: (text, variant = 'info') => {
+  toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
+  openRightPanel: (tab = 'outline') => set({ rightPanelOpen: true, rightPanelTab: tab }),
+  closeRightPanel: () => set({ rightPanelOpen: false }),
+  setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
+
+  showToast: (text, variant = 'info', action) => {
     if (toastTimer !== null) {
       window.clearTimeout(toastTimer);
     }
     const id = Date.now();
-    set({ toast: { id, text, variant } });
-    toastTimer = window.setTimeout(() => {
-      set((s) => (s.toast?.id === id ? { toast: null } : s));
-    }, 3200);
+    set({ toast: { id, text, variant, action } });
+    toastTimer = window.setTimeout(
+      () => {
+        set((s) => (s.toast?.id === id ? { toast: null } : s));
+      },
+      action ? 6000 : 3200,
+    );
   },
 
   clearToast: () => set({ toast: null }),

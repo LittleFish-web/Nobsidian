@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Quote, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { pdfjsLib } from '../../lib/pdfWorker';
 import { getBaseName, toVaultUrl } from '../../lib/vaultUrl';
+import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
+import { useUiStore } from '../../store/useUiStore';
 
 const MIN_SCALE = 0.4;
 const MAX_SCALE = 4.0;
@@ -17,10 +19,17 @@ interface PdfPageProps {
   pdfDoc: PDFDocumentProxy;
   pageNumber: number;
   scale: number;
+  highlighted: boolean;
   registerPageRef: (pageNumber: number, el: HTMLDivElement | null) => void;
 }
 
-function PdfPageItem({ pdfDoc, pageNumber, scale, registerPageRef }: PdfPageProps) {
+function PdfPageItem({
+  pdfDoc,
+  pageNumber,
+  scale,
+  highlighted,
+  registerPageRef,
+}: PdfPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
@@ -142,7 +151,9 @@ function PdfPageItem({ pdfDoc, pageNumber, scale, registerPageRef }: PdfPageProp
         width: baseSize.width * scale,
         height: baseSize.height * scale,
       }}
-      className="relative mx-auto my-4 shrink-0 overflow-hidden rounded-none bg-white shadow-md ring-1 ring-black/10"
+      className={`relative mx-auto my-4 shrink-0 overflow-hidden rounded-none bg-white shadow-md transition-shadow duration-300 ${
+        highlighted ? 'ring-2 ring-[var(--accent)] shadow-lg' : 'ring-1 ring-black/10'
+      }`}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
       <div ref={textLayerRef} className="pdf-text-layer" />
@@ -164,11 +175,25 @@ interface PdfViewerProps {
 }
 
 export function PdfViewer({ filePath }: PdfViewerProps) {
+  const pdfJumpRequest = useMediaBridgeStore((s) => s.pdfJumpRequest);
+  const clearPdfJumpRequest = useMediaBridgeStore((s) => s.clearPdfJumpRequest);
+  const insertPdfQuoteIntoOpenNote = useMediaBridgeStore(
+    (s) => s.insertPdfQuoteIntoOpenNote,
+  );
+  const showToast = useUiStore((s) => s.showToast);
+
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [renderScale, setRenderScale] = useState(DEFAULT_SCALE);
   const [displayScale, setDisplayScale] = useState(DEFAULT_SCALE);
+  const [highlightedPage, setHighlightedPage] = useState<number | null>(null);
+  const [selectionPopup, setSelectionPopup] = useState<{
+    x: number;
+    y: number;
+    pageNumber: number;
+    quote: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -331,6 +356,89 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  useEffect(() => {
+    if (!pdfJumpRequest || pdfJumpRequest.filePath !== filePath || numPages === 0) {
+      return;
+    }
+    const targetPage = Math.max(1, Math.min(numPages, pdfJumpRequest.pageNumber));
+    clearPdfJumpRequest();
+    setCurrentPage(targetPage);
+    setHighlightedPage(targetPage);
+
+    const timer = window.setTimeout(() => {
+      const el = pageRefs.current.get(targetPage);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    const clearRing = window.setTimeout(() => {
+      setHighlightedPage((prev) => (prev === targetPage ? null : prev));
+    }, 1500);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clearRing);
+    };
+  }, [pdfJumpRequest, filePath, numPages, clearPdfJumpRequest]);
+
+  const handleTextSelectionCheck = () => {
+    const container = scrollContainerRef.current;
+    const selection = window.getSelection();
+    if (!container || !selection || selection.isCollapsed) {
+      setSelectionPopup(null);
+      return;
+    }
+    const quote = selection.toString().replace(/\s+/g, ' ').trim();
+    if (!quote) {
+      setSelectionPopup(null);
+      return;
+    }
+
+    const anchorNode = selection.anchorNode;
+    const anchorEl =
+      anchorNode instanceof HTMLElement ? anchorNode : anchorNode?.parentElement;
+    if (!anchorEl || !container.contains(anchorEl)) {
+      setSelectionPopup(null);
+      return;
+    }
+
+    const pageEl = anchorEl.closest('[data-page-number]');
+    const pageNumber = Number(pageEl?.getAttribute('data-page-number') || currentPage);
+    const range = selection.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      setSelectionPopup(null);
+      return;
+    }
+
+    setSelectionPopup({
+      x: Math.min(window.innerWidth - 170, Math.max(12, rect.left + rect.width / 2 - 75)),
+      y: Math.max(48, rect.top - 38),
+      pageNumber,
+      quote,
+    });
+  };
+
+  const handleQuoteToNote = () => {
+    if (!selectionPopup) return;
+    const inserted = insertPdfQuoteIntoOpenNote({
+      filePath,
+      pageNumber: selectionPopup.pageNumber,
+      quote: selectionPopup.quote,
+    });
+    if (inserted) {
+      showToast(
+        `Kutipan hal. ${selectionPopup.pageNumber} disisipkan ke catatan.`,
+        'success',
+      );
+      window.getSelection()?.removeAllRanges();
+      setSelectionPopup(null);
+    } else {
+      showToast(
+        'Buka file catatan (.note.json) di panel sebelahnya terlebih dahulu.',
+        'info',
+      );
+    }
+  };
+
   const handleScroll = () => {
     const container = scrollContainerRef.current;
     if (!container || numPages === 0) return;
@@ -430,8 +538,13 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
       {/* Scrollable pages */}
       <div
         ref={scrollContainerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-auto bg-[var(--bg-secondary)]/50 px-4 py-2"
+        onScroll={() => {
+          handleScroll();
+          if (selectionPopup) setSelectionPopup(null);
+        }}
+        onMouseUp={handleTextSelectionCheck}
+        onKeyUp={handleTextSelectionCheck}
+        className="relative flex-1 overflow-auto bg-[var(--bg-secondary)]/50 px-4 py-2"
       >
         {loading && (
           <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
@@ -461,10 +574,24 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
                 pdfDoc={pdfDoc}
                 pageNumber={idx + 1}
                 scale={renderScale}
+                highlighted={highlightedPage === idx + 1}
                 registerPageRef={registerPageRef}
               />
             ))}
           </div>
+        )}
+
+        {selectionPopup && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleQuoteToNote}
+            style={{ left: selectionPopup.x, top: selectionPopup.y }}
+            className="fixed z-50 flex items-center gap-1.5 rounded-md border border-[var(--accent)]/60 bg-[var(--bg-elevated)]/95 px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-xl backdrop-blur-md transition-transform hover:scale-105"
+          >
+            <Quote className="h-3.5 w-3.5 text-rose-500" />
+            <span>Kutip ke Catatan (Hal. {selectionPopup.pageNumber})</span>
+          </button>
         )}
       </div>
     </div>

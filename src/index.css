@@ -241,6 +241,122 @@ body,
   transition: opacity 150ms ease;
 }
 
+/* Highlight.js / lowlight syntax highlighting (Light + Dark) */
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote {
+  color: #6a737d;
+  font-style: italic;
+}
+
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag,
+.ProseMirror pre .hljs-subst {
+  color: #d73a49;
+}
+
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-literal,
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-template-variable,
+.ProseMirror pre .hljs-tag .hljs-attr {
+  color: #005cc5;
+}
+
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-doctag {
+  color: #032f62;
+}
+
+.ProseMirror pre .hljs-title,
+.ProseMirror pre .hljs-section,
+.ProseMirror pre .hljs-selector-id {
+  color: #6f42c1;
+}
+
+.ProseMirror pre .hljs-type,
+.ProseMirror pre .hljs-class .hljs-title,
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-builtin-name {
+  color: #e36209;
+}
+
+html.dark .ProseMirror pre .hljs-comment,
+html.dark .ProseMirror pre .hljs-quote {
+  color: #8b949e;
+}
+
+html.dark .ProseMirror pre .hljs-keyword,
+html.dark .ProseMirror pre .hljs-selector-tag,
+html.dark .ProseMirror pre .hljs-subst {
+  color: #ff7b72;
+}
+
+html.dark .ProseMirror pre .hljs-number,
+html.dark .ProseMirror pre .hljs-literal,
+html.dark .ProseMirror pre .hljs-variable,
+html.dark .ProseMirror pre .hljs-template-variable,
+html.dark .ProseMirror pre .hljs-tag .hljs-attr {
+  color: #79c0ff;
+}
+
+html.dark .ProseMirror pre .hljs-string,
+html.dark .ProseMirror pre .hljs-doctag {
+  color: #a5d6ff;
+}
+
+html.dark .ProseMirror pre .hljs-title,
+html.dark .ProseMirror pre .hljs-section,
+html.dark .ProseMirror pre .hljs-selector-id {
+  color: #d2a8ff;
+}
+
+html.dark .ProseMirror pre .hljs-type,
+html.dark .ProseMirror pre .hljs-class .hljs-title,
+html.dark .ProseMirror pre .hljs-built_in,
+html.dark .ProseMirror pre .hljs-builtin-name {
+  color: #ffa657;
+}
+
+/* MathLive MS Word-style WYSIWYG Equation Editor */
+math-field.nobsidian-math-inline-field,
+math-field.nobsidian-math-block-field {
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+  --caret-color: var(--accent);
+  --selection-background-color: rgba(35, 131, 226, 0.34);
+  --selection-color: var(--text-primary);
+  --contains-highlight-background-color: transparent;
+  --highlight-text: var(--text-primary);
+}
+
+html.dark math-field.nobsidian-math-inline-field,
+html.dark math-field.nobsidian-math-block-field {
+  --selection-background-color: rgba(82, 156, 202, 0.45);
+}
+
+math-field.nobsidian-math-inline-field {
+  font-size: 1em;
+  min-width: 1.5rem;
+  padding: 0 2px;
+}
+
+math-field.nobsidian-math-block-field {
+  display: inline-block;
+  font-size: 1.25rem;
+  min-width: 120px;
+  padding: 4px 8px;
+}
+
+math-field::part(virtual-keyboard-toggle),
+math-field::part(menu-toggle) {
+  display: none;
+}
+
 /* pdfjs-dist v4 TextLayer styling (for selectable text & Phase 2 highlights) */
 .pdf-text-layer {
   position: absolute;
@@ -264,4 +380,46 @@ body,
 
 .pdf-text-layer ::selection {
   background: rgba(35, 131, 226, 0.3);
+}
+
+/* Database inputs & popovers: ensure visible caret and text selection in Light & Dark modes */
+[data-database-root='true'] input,
+[data-database-root='true'] textarea,
+[data-database-popover='true'] input,
+[data-database-popover='true'] textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: var(--accent);
+}
+
+/* Full-text & in-note search highlights */
+.nobsidian-search-match {
+  background-color: rgba(250, 204, 21, 0.36);
+  color: inherit;
+  border-radius: 0;
+  padding: 0 1px;
+}
+
+.nobsidian-search-match-active {
+  background-color: rgba(249, 115, 22, 0.58);
+  outline: 1px solid rgba(234, 88, 12, 0.85);
+}
+
+html.dark .nobsidian-search-match {
+  background-color: rgba(234, 179, 8, 0.34);
+}
+
+html.dark .nobsidian-search-match-active {
+  background-color: rgba(249, 115, 22, 0.55);
+  outline: 1px solid rgba(251, 146, 60, 0.9);
+}
+
+.nobsidian-search-node-match {
+  outline: 2px solid rgba(234, 179, 8, 0.75);
+  outline-offset: 2px;
+}
+
+.nobsidian-search-node-active {
+  outline: 2px solid rgba(249, 115, 22, 0.95);
+  outline-offset: 2px;
 }

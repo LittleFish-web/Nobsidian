@@ -15,7 +15,32 @@ const nobsiApi = {
   saveAsset: (fileName: string, data: Uint8Array | string) =>
     ipcRenderer.invoke('vault:saveAsset', fileName, data),
   readGraphIndex: () => ipcRenderer.invoke('vault:readGraphIndex'),
+  searchVault: (query: string, options?: { caseSensitive?: boolean }) =>
+    ipcRenderer.invoke('vault:searchNotes', query, options),
+  exportNotePdf: (relPath: string, rawNoteJson?: string) =>
+    ipcRenderer.invoke('export:notePdf', relPath, rawNoteJson),
+  exportNoteMarkdown: (relPath: string, rawNoteJson?: string) =>
+    ipcRenderer.invoke('export:noteMarkdown', relPath, rawNoteJson),
+  showItemInFolder: (filePath: string) =>
+    ipcRenderer.invoke('app:showItemInFolder', filePath),
   openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
+  gcal: {
+    getStatus: () => ipcRenderer.invoke('gcal:getStatus'),
+    saveCredentials: (input: {
+      clientId: string;
+      clientSecret?: string;
+      selectedCalendarId?: string;
+    }) => ipcRenderer.invoke('gcal:saveCredentials', input),
+    connect: () => ipcRenderer.invoke('gcal:connect'),
+    disconnect: () => ipcRenderer.invoke('gcal:disconnect'),
+    listCalendars: () => ipcRenderer.invoke('gcal:listCalendars'),
+    listEvents: (params: { timeMin: string; timeMax: string; calendarId?: string }) =>
+      ipcRenderer.invoke('gcal:listEvents', params),
+    createEvent: (input: unknown) => ipcRenderer.invoke('gcal:createEvent', input),
+    updateEvent: (input: unknown) => ipcRenderer.invoke('gcal:updateEvent', input),
+    deleteEvent: (params: { eventId: string; calendarId?: string }) =>
+      ipcRenderer.invoke('gcal:deleteEvent', params),
+  },
 };
 
 contextBridge.exposeInMainWorld('nobsidian', nobsiApi);

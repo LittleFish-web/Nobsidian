@@ -7,15 +7,19 @@ import {
   hasFileDragType,
   parseDraggedFile,
 } from '../../lib/dragTypes';
+import { useSearchStore } from '../../store/useSearchStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { PaneView } from '../../types/workspace';
 import { CommandPalette } from '../modals/CommandPalette';
 import { PromptModal } from '../modals/PromptModal';
+import { SettingsModal } from '../modals/SettingsModal';
 import { TemplatePickerModal } from '../modals/TemplatePickerModal';
+import { SearchOverlay } from '../search/SearchOverlay';
 import { ContextMenu } from '../sidebar/ContextMenu';
 import { Sidebar } from '../sidebar/Sidebar';
 import { PaneContainer } from './PaneContainer';
+import { RightPanel } from './RightPanel';
 
 type SplitDropZone =
   | 'split-left'
@@ -47,16 +51,23 @@ export function AppShell() {
   const openSplitRight = useWorkspaceStore((s) => s.openSplitRight);
 
   const toggleCommandPalette = useUiStore((s) => s.toggleCommandPalette);
+  const rightPanelOpen = useUiStore((s) => s.rightPanelOpen);
   const toast = useUiStore((s) => s.toast);
+  const openSearch = useSearchStore((s) => s.openSearch);
 
   const [sidebarWidth, setSidebarWidth] = useState(268);
+  const [rightPanelWidth, setRightPanelWidth] = useState(248);
   const [dropZone, setDropZone] = useState<SplitDropZone | null>(null);
   const [dragLabel, setDragLabel] = useState<string>('');
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        e.stopPropagation();
+        openSearch('vault');
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         toggleCommandPalette();
       } else if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
@@ -64,9 +75,9 @@ export function AppShell() {
         toggleSplit();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleCommandPalette, toggleSplit]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [openSearch, toggleCommandPalette, toggleSplit]);
 
   useEffect(() => {
     const clearOverlay = () => {
@@ -90,6 +101,23 @@ export function AppShell() {
     const onMove = (ev: MouseEvent) => {
       const next = Math.min(440, Math.max(200, startWidth + (ev.clientX - startX)));
       setSidebarWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const startRightPanelResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = rightPanelWidth;
+
+    const onMove = (ev: MouseEvent) => {
+      const next = Math.min(380, Math.max(200, startWidth - (ev.clientX - startX)));
+      setRightPanelWidth(next);
     };
     const onUp = () => {
       window.removeEventListener('mousemove', onMove);
@@ -358,15 +386,27 @@ export function AppShell() {
         )}
       </main>
 
+      {rightPanelOpen && (
+        <>
+          <div
+            onMouseDown={startRightPanelResize}
+            className="z-10 -mr-[2px] w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--accent)]/60"
+          />
+          <RightPanel width={rightPanelWidth} />
+        </>
+      )}
+
       {/* Global overlays */}
+      <SearchOverlay />
       <ContextMenu />
       <CommandPalette />
       <TemplatePickerModal />
+      <SettingsModal />
       <PromptModal />
 
       {toast && (
         <div
-          className={`fixed bottom-4 right-4 z-[70] rounded-lg border px-3.5 py-2 text-xs font-medium shadow-lg ${
+          className={`fixed bottom-4 right-4 z-[70] flex items-center gap-3 rounded-none border px-3.5 py-2 text-xs font-medium shadow-lg ${
             toast.variant === 'error'
               ? 'border-rose-500/40 bg-rose-600 text-white'
               : toast.variant === 'success'
@@ -374,7 +414,16 @@ export function AppShell() {
                 : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
           }`}
         >
-          {toast.text}
+          <span>{toast.text}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={toast.action.onClick}
+              className="rounded-none border border-current/30 bg-black/15 px-2 py-0.5 text-[11px] font-semibold hover:bg-black/25"
+            >
+              {toast.action.label}
+            </button>
+          )}
         </div>
       )}
     </div>

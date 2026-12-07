@@ -1,5 +1,6 @@
 import { Extension, ReactRenderer } from '@tiptap/react';
 import Suggestion, { type SuggestionOptions } from '@tiptap/suggestion';
+import { createDefaultDatabase } from './database/defaultDatabase';
 import {
   SlashCommandList,
   type SlashCommandItem,
@@ -73,10 +74,50 @@ export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
   {
     id: 'codeBlock',
     title: 'Code Block',
-    description: 'Blok kode monospasi',
-    keywords: ['code', 'kode'],
+    description: 'Blok kode syntax highlighting multi-bahasa',
+    keywords: ['code', 'kode', 'syntax'],
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
+    },
+  },
+  {
+    id: 'database',
+    title: 'Database / Spreadsheet',
+    description: 'Tabel rumus, Kanban, Kalender, & Grafik',
+    keywords: ['database', 'spreadsheet', 'tabel', 'kanban', 'calendar', 'chart'],
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent([
+          {
+            type: 'databaseBlock',
+            attrs: { data: createDefaultDatabase() },
+          },
+          { type: 'paragraph' },
+        ])
+        .run();
+    },
+  },
+  {
+    id: 'math',
+    title: 'Rumus Matematika (LaTeX)',
+    description: 'Blok persamaan visual WYSIWYG (Alt+= untuk inline)',
+    keywords: ['math', 'latex', 'katex', 'rumus', 'persamaan', 'equation'],
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent([
+          {
+            type: 'mathBlock',
+            attrs: { latex: '\\sum_{i=1}^{n} x_i = x_1 + x_2 + \\dots + x_n' },
+          },
+          { type: 'paragraph' },
+        ])
+        .run();
     },
   },
   {
@@ -98,7 +139,10 @@ export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
         .chain()
         .focus()
         .deleteRange(range)
-        .insertContent({ type: 'youtubeEmbed', attrs: { url: '', videoId: '' } })
+        .insertContent([
+          { type: 'youtubeEmbed', attrs: { url: '', videoId: '' } },
+          { type: 'paragraph' },
+        ])
         .run();
     },
   },
@@ -112,7 +156,10 @@ export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
         .chain()
         .focus()
         .deleteRange(range)
-        .insertContent({ type: 'googleDriveEmbed', attrs: { url: '', fileId: '' } })
+        .insertContent([
+          { type: 'googleDriveEmbed', attrs: { url: '', fileId: '' } },
+          { type: 'paragraph' },
+        ])
         .run();
     },
   },
@@ -126,7 +173,10 @@ export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
         .chain()
         .focus()
         .deleteRange(range)
-        .insertContent({ type: 'localImageEmbed', attrs: { src: '', caption: '' } })
+        .insertContent([
+          { type: 'localImageEmbed', attrs: { src: '', caption: '' } },
+          { type: 'paragraph' },
+        ])
         .run();
     },
   },
@@ -140,7 +190,10 @@ export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
         .chain()
         .focus()
         .deleteRange(range)
-        .insertContent({ type: 'localPdfEmbed', attrs: { src: '' } })
+        .insertContent([
+          { type: 'localPdfEmbed', attrs: { src: '' } },
+          { type: 'paragraph' },
+        ])
         .run();
     },
   },

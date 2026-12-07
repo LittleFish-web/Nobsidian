@@ -1,4 +1,18 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { exportNoteToMarkdown, exportNoteToPdf } from '../exportService';
+import {
+  connectGoogleCalendar,
+  createGCalEvent,
+  deleteGCalEvent,
+  disconnectGoogleCalendar,
+  type GCalEventInput,
+  getGCalStatus,
+  listGCalCalendars,
+  listGCalEvents,
+  saveGCalCredentials,
+  updateGCalEvent,
+} from '../gcalService';
+import { searchVaultNotes } from '../searchService';
 import {
   createVaultFolder,
   deleteVaultPath,
@@ -78,6 +92,37 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
     return readGraphIndex();
   });
 
+  ipcMain.handle(
+    'vault:searchNotes',
+    async (
+      _event,
+      query: string,
+      options?: { caseSensitive?: boolean },
+    ) => {
+      return searchVaultNotes(query, options);
+    },
+  );
+
+  ipcMain.handle(
+    'export:notePdf',
+    async (_event, relPath: string, rawNoteJson?: string) => {
+      return exportNoteToPdf(getMainWindow(), relPath, rawNoteJson);
+    },
+  );
+
+  ipcMain.handle(
+    'export:noteMarkdown',
+    async (_event, relPath: string, rawNoteJson?: string) => {
+      return exportNoteToMarkdown(getMainWindow(), relPath, rawNoteJson);
+    },
+  );
+
+  ipcMain.handle('app:showItemInFolder', (_event, targetPath: string) => {
+    if (typeof targetPath === 'string' && targetPath.trim()) {
+      shell.showItemInFolder(targetPath);
+    }
+  });
+
   ipcMain.handle('app:openExternal', async (_event, url: string) => {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
@@ -85,4 +130,56 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
     }
     await shell.openExternal(url);
   });
+
+  // Google Calendar OAuth & Events IPC
+  ipcMain.handle('gcal:getStatus', () => {
+    return getGCalStatus();
+  });
+
+  ipcMain.handle(
+    'gcal:saveCredentials',
+    (
+      _event,
+      input: { clientId: string; clientSecret?: string; selectedCalendarId?: string },
+    ) => {
+      return saveGCalCredentials(input);
+    },
+  );
+
+  ipcMain.handle('gcal:connect', async () => {
+    return connectGoogleCalendar();
+  });
+
+  ipcMain.handle('gcal:disconnect', () => {
+    return disconnectGoogleCalendar();
+  });
+
+  ipcMain.handle('gcal:listCalendars', async () => {
+    return listGCalCalendars();
+  });
+
+  ipcMain.handle(
+    'gcal:listEvents',
+    async (_event, params: { timeMin: string; timeMax: string; calendarId?: string }) => {
+      return listGCalEvents(params);
+    },
+  );
+
+  ipcMain.handle('gcal:createEvent', async (_event, input: GCalEventInput) => {
+    return createGCalEvent(input);
+  });
+
+  ipcMain.handle(
+    'gcal:updateEvent',
+    async (_event, input: GCalEventInput & { eventId: string }) => {
+      return updateGCalEvent(input);
+    },
+  );
+
+  ipcMain.handle(
+    'gcal:deleteEvent',
+    async (_event, params: { eventId: string; calendarId?: string }) => {
+      return deleteGCalEvent(params);
+    },
+  );
 }

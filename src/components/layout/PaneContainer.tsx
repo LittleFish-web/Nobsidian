@@ -3,6 +3,7 @@ import {
   Columns2,
   FilePlus2,
   GripVertical,
+  ListTree,
   Network,
   Search,
   X,
@@ -21,9 +22,10 @@ import type { PaneId } from '../../types/workspace';
 import { NoteEditor } from '../editor/NoteEditor';
 import { GraphView } from '../graph/GraphView';
 import { FileKindIcon } from '../sidebar/FileKindIcon';
-import { CanvasPlaceholder } from '../viewers/CanvasPlaceholder';
+import { CanvasViewer } from '../viewers/CanvasViewer';
 import { ImageViewer } from '../viewers/ImageViewer';
 import { PdfViewer } from '../viewers/PdfViewer';
+import { ErrorBoundary } from './ErrorBoundary';
 
 interface PaneContainerProps {
   paneId: PaneId;
@@ -43,6 +45,8 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
   const openOrCreateDailyNote = useVaultStore((s) => s.openOrCreateDailyNote);
   const openCommandPalette = useUiStore((s) => s.openCommandPalette);
   const openPrompt = useUiStore((s) => s.openPrompt);
+  const rightPanelOpen = useUiStore((s) => s.rightPanelOpen);
+  const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
 
   const isActive = activePane === paneId;
   const isHeaderDraggable = view.type === 'file' || view.type === 'graph';
@@ -149,13 +153,13 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
     if (view.type === 'file') {
       switch (view.kind) {
         case 'note':
-          return <NoteEditor key={view.path} filePath={view.path} />;
+          return <NoteEditor key={view.path} filePath={view.path} paneId={paneId} />;
         case 'pdf':
           return <PdfViewer key={view.path} filePath={view.path} />;
         case 'image':
           return <ImageViewer key={view.path} filePath={view.path} />;
         case 'canvas':
-          return <CanvasPlaceholder filePath={view.path} />;
+          return <CanvasViewer key={view.path} filePath={view.path} />;
         default:
           return null;
       }
@@ -248,7 +252,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 toggleSplit();
               }}
               title={splitEnabled ? 'Tutup Split View (Ctrl+\\)' : 'Buka Split View (Ctrl+\\)'}
-              className={`flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors ${
+              className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
                 splitEnabled
                   ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
@@ -256,6 +260,24 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
             >
               <Columns2 className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Split</span>
+            </button>
+          )}
+          {(!splitEnabled || paneId === 'right') && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleRightPanel();
+              }}
+              title={rightPanelOpen ? 'Tutup Panel Outline' : 'Buka Panel Outline'}
+              className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
+                rightPanelOpen
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <ListTree className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Outline</span>
             </button>
           )}
           {splitEnabled && (
@@ -266,7 +288,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 closeSplitPane(paneId);
               }}
               title="Tutup Panel Ini"
-              className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -275,7 +297,14 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
       </header>
 
       {/* Pane Content */}
-      <div className="min-h-0 flex-1 overflow-hidden">{renderBody()}</div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <ErrorBoundary
+          key={view.type === 'file' ? `${paneId}-${view.path}` : `${paneId}-${view.type}`}
+          title="Gagal Menampilkan Panel"
+        >
+          {renderBody()}
+        </ErrorBoundary>
+      </div>
     </section>
   );
 }

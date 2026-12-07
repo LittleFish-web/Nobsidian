@@ -1,3 +1,10 @@
+import type {
+  GCalCalendarItem,
+  GCalEvent,
+  GCalEventInput,
+  GCalStatus,
+} from './gcal';
+
 export type FileKind = 'folder' | 'note' | 'canvas' | 'pdf' | 'image';
 
 export interface FileNode {
@@ -24,6 +31,24 @@ export interface GraphNoteMeta {
   links: string[];
 }
 
+export interface VaultSearchSnippet {
+  text: string;
+  matchStart: number;
+  matchEnd: number;
+}
+
+export interface VaultSearchResult {
+  path: string;
+  folder: string;
+  title: string;
+  matchCount: number;
+  snippets: VaultSearchSnippet[];
+}
+
+export type ExportResult =
+  | { canceled: true }
+  | { canceled: false; filePath: string };
+
 export interface NobsidianApi {
   getCurrentVault: () => Promise<VaultInfo | null>;
   selectVaultFolder: () => Promise<VaultInfo | null>;
@@ -36,7 +61,38 @@ export interface NobsidianApi {
   deletePath: (relPath: string) => Promise<void>;
   saveAsset: (fileName: string, data: Uint8Array | string) => Promise<SaveAssetResult>;
   readGraphIndex: () => Promise<GraphNoteMeta[]>;
+  searchVault: (
+    query: string,
+    options?: { caseSensitive?: boolean },
+  ) => Promise<VaultSearchResult[]>;
+  exportNotePdf: (relPath: string, rawNoteJson?: string) => Promise<ExportResult>;
+  exportNoteMarkdown: (
+    relPath: string,
+    rawNoteJson?: string,
+  ) => Promise<ExportResult>;
+  showItemInFolder: (filePath: string) => Promise<void>;
   openExternal: (url: string) => Promise<void>;
+  gcal: {
+    getStatus: () => Promise<GCalStatus>;
+    saveCredentials: (input: {
+      clientId: string;
+      clientSecret?: string;
+      selectedCalendarId?: string;
+    }) => Promise<GCalStatus>;
+    connect: () => Promise<GCalStatus>;
+    disconnect: () => Promise<GCalStatus>;
+    listCalendars: () => Promise<GCalCalendarItem[]>;
+    listEvents: (params: {
+      timeMin: string;
+      timeMax: string;
+      calendarId?: string;
+    }) => Promise<GCalEvent[]>;
+    createEvent: (input: GCalEventInput) => Promise<GCalEvent>;
+    updateEvent: (
+      input: GCalEventInput & { eventId: string },
+    ) => Promise<GCalEvent>;
+    deleteEvent: (params: { eventId: string; calendarId?: string }) => Promise<void>;
+  };
 }
 
 declare global {

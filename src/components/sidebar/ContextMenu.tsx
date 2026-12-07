@@ -1,12 +1,16 @@
 import { useEffect, useRef } from 'react';
 import {
   Columns2,
+  FileCode2,
   FilePlus2,
+  FileText,
   FolderPlus,
   LayoutTemplate,
   Pencil,
+  Shapes,
   Trash2,
 } from 'lucide-react';
+import { exportNoteFile } from '../../lib/exportClient';
 import { getParentDir } from '../../lib/vaultUrl';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
@@ -20,6 +24,7 @@ export function ContextMenu() {
   const showToast = useUiStore((s) => s.showToast);
 
   const createNote = useVaultStore((s) => s.createNote);
+  const createCanvas = useVaultStore((s) => s.createCanvas);
   const createFolder = useVaultStore((s) => s.createFolder);
   const renameItem = useVaultStore((s) => s.renameItem);
   const deleteItem = useVaultStore((s) => s.deleteItem);
@@ -69,6 +74,20 @@ export function ContextMenu() {
       onConfirm: async (val) => {
         const createdPath = await createNote(val, targetDir);
         openFile(createdPath, 'note');
+      },
+    });
+  };
+
+  const handleNewCanvas = () => {
+    openPrompt({
+      mode: 'input',
+      title: 'Buat Canvas Baru',
+      description: targetDir ? `Lokasi: ${targetDir}/` : 'Lokasi: Root Vault',
+      placeholder: 'Nama canvas...',
+      confirmLabel: 'Buat Canvas',
+      onConfirm: async (val) => {
+        const createdPath = await createCanvas(val, targetDir);
+        openFile(createdPath, 'canvas');
       },
     });
   };
@@ -147,6 +166,14 @@ export function ContextMenu() {
       </button>
       <button
         type="button"
+        onClick={handleNewCanvas}
+        className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
+      >
+        <Shapes className="h-4 w-4 text-violet-500" />
+        <span>Canvas Baru</span>
+      </button>
+      <button
+        type="button"
         onClick={() => openTemplateModal(targetDir)}
         className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
       >
@@ -176,6 +203,34 @@ export function ContextMenu() {
             <Columns2 className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>Buka di Split View</span>
           </button>
+          {node.kind === 'note' && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetPath = node.path;
+                  closeContextMenu();
+                  void exportNoteFile('pdf', targetPath);
+                }}
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
+              >
+                <FileText className="h-4 w-4 text-rose-500" />
+                <span>Export ke PDF (.pdf)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetPath = node.path;
+                  closeContextMenu();
+                  void exportNoteFile('md', targetPath);
+                }}
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
+              >
+                <FileCode2 className="h-4 w-4 text-sky-500" />
+                <span>Export ke Markdown (.md)</span>
+              </button>
+            </>
+          )}
         </>
       )}
 

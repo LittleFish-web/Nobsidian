@@ -2,15 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   Columns2,
+  FileCode2,
   FilePlus2,
+  FileText,
   FolderGit2,
   LayoutTemplate,
+  ListTree,
   Moon,
   Network,
   Search,
+  Settings,
+  Shapes,
   Sun,
 } from 'lucide-react';
+import { exportNoteFile } from '../../lib/exportClient';
 import { stripKnownExtension } from '../../lib/vaultUrl';
+import { useSearchStore } from '../../store/useSearchStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
@@ -32,11 +39,16 @@ export function CommandPalette() {
   const open = useUiStore((s) => s.commandPaletteOpen);
   const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
   const openTemplateModal = useUiStore((s) => s.openTemplateModal);
+  const openSettingsModal = useUiStore((s) => s.openSettingsModal);
   const openPrompt = useUiStore((s) => s.openPrompt);
+  const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
+  const showToast = useUiStore((s) => s.showToast);
+  const openSearch = useSearchStore((s) => s.openSearch);
 
   const flatFiles = useVaultStore((s) => s.flatFiles);
   const flatItems = useVaultStore((s) => s.flatItems);
   const createNote = useVaultStore((s) => s.createNote);
+  const createCanvas = useVaultStore((s) => s.createCanvas);
   const openOrCreateDailyNote = useVaultStore((s) => s.openOrCreateDailyNote);
   const selectVault = useVaultStore((s) => s.selectVault);
   const expandFolder = useVaultStore((s) => s.expandFolder);
@@ -70,6 +82,26 @@ export function CommandPalette() {
             onConfirm: async (val) => {
               const p = await createNote(val);
               openFile(p, 'note');
+            },
+          });
+        },
+      },
+      {
+        id: 'cmd-new-canvas',
+        title: 'Buat Canvas Baru',
+        subtitle: 'Buat papan tulis Excalidraw (.canvas.json)',
+        category: 'command',
+        icon: <Shapes className="h-4 w-4 text-violet-500" />,
+        run: () => {
+          closeCommandPalette();
+          openPrompt({
+            mode: 'input',
+            title: 'Buat Canvas Baru',
+            placeholder: 'Nama canvas...',
+            confirmLabel: 'Buat Canvas',
+            onConfirm: async (val) => {
+              const p = await createCanvas(val);
+              openFile(p, 'canvas');
             },
           });
         },
@@ -119,6 +151,62 @@ export function CommandPalette() {
         },
       },
       {
+        id: 'cmd-search-vault',
+        title: 'Cari di Semua Vault (Full-Text Search)',
+        subtitle: 'Pindai isi seluruh catatan termasuk tabel & rumus (Ctrl+F)',
+        category: 'command',
+        icon: <Search className="h-4 w-4 text-[var(--accent)]" />,
+        run: () => {
+          closeCommandPalette();
+          openSearch('vault');
+        },
+      },
+      {
+        id: 'cmd-toggle-outline',
+        title: 'Toggle Panel Outline',
+        subtitle: 'Tampilkan atau sembunyikan daftar isi heading kanan',
+        category: 'command',
+        icon: <ListTree className="h-4 w-4 text-[var(--accent)]" />,
+        run: () => {
+          closeCommandPalette();
+          toggleRightPanel();
+        },
+      },
+      {
+        id: 'cmd-export-pdf',
+        title: 'Export Catatan ke PDF (.pdf)',
+        subtitle: 'Cetak catatan aktif ke dokumen PDF ukuran A4',
+        category: 'command',
+        icon: <FileText className="h-4 w-4 text-rose-500" />,
+        run: () => {
+          closeCommandPalette();
+          const ws = useWorkspaceStore.getState();
+          const activeView = ws.panes[ws.activePane];
+          if (activeView.type === 'file' && activeView.kind === 'note') {
+            void exportNoteFile('pdf', activeView.path);
+          } else {
+            showToast('Buka catatan (.note.json) terlebih dahulu untuk export.', 'info');
+          }
+        },
+      },
+      {
+        id: 'cmd-export-md',
+        title: 'Export Catatan ke Markdown (.md)',
+        subtitle: 'Simpan catatan aktif sebagai file Markdown standar',
+        category: 'command',
+        icon: <FileCode2 className="h-4 w-4 text-sky-500" />,
+        run: () => {
+          closeCommandPalette();
+          const ws = useWorkspaceStore.getState();
+          const activeView = ws.panes[ws.activePane];
+          if (activeView.type === 'file' && activeView.kind === 'note') {
+            void exportNoteFile('md', activeView.path);
+          } else {
+            showToast('Buka catatan (.note.json) terlebih dahulu untuk export.', 'info');
+          }
+        },
+      },
+      {
         id: 'cmd-theme',
         title: theme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode',
         subtitle: 'Ubah tema tampilan aplikasi',
@@ -132,6 +220,17 @@ export function CommandPalette() {
         run: () => {
           toggleTheme();
           closeCommandPalette();
+        },
+      },
+      {
+        id: 'cmd-settings',
+        title: 'Pengaturan — Google Calendar',
+        subtitle: 'Atur OAuth Client ID, Secret & koneksi Google Calendar',
+        category: 'command',
+        icon: <Settings className="h-4 w-4 text-emerald-500" />,
+        run: () => {
+          closeCommandPalette();
+          openSettingsModal('gcal');
         },
       },
       {
@@ -208,12 +307,17 @@ export function CommandPalette() {
     closeCommandPalette,
     openPrompt,
     createNote,
+    createCanvas,
     openFile,
     openInOppositePane,
     openOrCreateDailyNote,
     openTemplateModal,
+    openSettingsModal,
     openGraphView,
     toggleSplit,
+    toggleRightPanel,
+    openSearch,
+    showToast,
     toggleTheme,
     selectVault,
     expandFolder,

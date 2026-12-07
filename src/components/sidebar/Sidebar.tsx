@@ -8,6 +8,8 @@ import {
   Network,
   RefreshCw,
   Search,
+  Settings,
+  Shapes,
   Sun,
 } from 'lucide-react';
 import { useThemeStore } from '../../store/useThemeStore';
@@ -25,6 +27,7 @@ export function Sidebar({ width }: SidebarProps) {
   const selectVault = useVaultStore((s) => s.selectVault);
   const refreshTree = useVaultStore((s) => s.refreshTree);
   const createNote = useVaultStore((s) => s.createNote);
+  const createCanvas = useVaultStore((s) => s.createCanvas);
   const createFolder = useVaultStore((s) => s.createFolder);
   const openOrCreateDailyNote = useVaultStore((s) => s.openOrCreateDailyNote);
 
@@ -36,6 +39,7 @@ export function Sidebar({ width }: SidebarProps) {
 
   const openCommandPalette = useUiStore((s) => s.openCommandPalette);
   const openTemplateModal = useUiStore((s) => s.openTemplateModal);
+  const openSettingsModal = useUiStore((s) => s.openSettingsModal);
   const openPrompt = useUiStore((s) => s.openPrompt);
 
   const handleNewNote = () => {
@@ -47,6 +51,19 @@ export function Sidebar({ width }: SidebarProps) {
       onConfirm: async (val) => {
         const relPath = await createNote(val);
         openFile(relPath, 'note');
+      },
+    });
+  };
+
+  const handleNewCanvas = () => {
+    openPrompt({
+      mode: 'input',
+      title: 'Buat Canvas Baru',
+      placeholder: 'Nama canvas...',
+      confirmLabel: 'Buat Canvas',
+      onConfirm: async (val) => {
+        const relPath = await createCanvas(val);
+        openFile(relPath, 'canvas');
       },
     });
   };
@@ -163,6 +180,14 @@ export function Sidebar({ width }: SidebarProps) {
           </button>
           <button
             type="button"
+            onClick={handleNewCanvas}
+            title="Buat Canvas Baru"
+            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          >
+            <Shapes className="h-3.5 w-3.5 text-violet-500" />
+          </button>
+          <button
+            type="button"
             onClick={handleNewFolder}
             title="Folder Baru"
             className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -175,7 +200,7 @@ export function Sidebar({ width }: SidebarProps) {
       {/* Recursive physical folder tree */}
       <FileTree />
 
-      {/* Footer theme toggle */}
+      {/* Footer theme toggle & settings */}
       <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-3 py-2">
         <button
           type="button"
@@ -194,7 +219,17 @@ export function Sidebar({ width }: SidebarProps) {
             </>
           )}
         </button>
-        <span className="text-[11px] text-[var(--text-muted)]">Fase 1</span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openSettingsModal('gcal')}
+            title="Pengaturan (Google Calendar)"
+            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+          <span className="text-[11px] text-[var(--text-muted)]">Fase 2</span>
+        </div>
       </div>
     </aside>
   );

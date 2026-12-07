@@ -1,5 +1,32 @@
 import type { JSONContent } from '@tiptap/react';
-import { NOTE_SCHEMA_VERSION, type NoteDocument } from '../types/note';
+import { createDefaultDatabase } from '../components/editor/database/defaultDatabase';
+import {
+  type DatabaseData,
+  NOTE_SCHEMA_VERSION,
+  type NoteDocument,
+} from '../types/note';
+
+export function normalizeDatabaseData(
+  raw: Partial<DatabaseData> | undefined,
+): DatabaseData {
+  if (!raw || !Array.isArray(raw.columns) || !Array.isArray(raw.rows)) {
+    return createDefaultDatabase();
+  }
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `db-${Date.now()}`,
+    title: typeof raw.title === 'string' ? raw.title : '',
+    activeView:
+      raw.activeView === 'kanban' || raw.activeView === 'calendar'
+        ? raw.activeView
+        : 'table',
+    wrapCells: Boolean(raw.wrapCells),
+    kanbanColumnId: raw.kanbanColumnId,
+    dateColumnId: raw.dateColumnId,
+    chart: raw.chart,
+    columns: raw.columns,
+    rows: raw.rows,
+  };
+}
 
 function createNoteId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -110,6 +137,35 @@ export function extractWikilinksFromContent(content: JSONContent | undefined): s
   return Array.from(found);
 }
 
+export function extractDatabasesFromContent(
+  content: JSONContent | undefined,
+): Record<string, DatabaseData> | undefined {
+  const map: Record<string, DatabaseData> = {};
+
+  function walk(node: JSONContent | undefined): void {
+    if (!node) return;
+    if (
+      node.type === 'databaseBlock' &&
+      node.attrs &&
+      node.attrs.data &&
+      typeof node.attrs.data === 'object'
+    ) {
+      const db = node.attrs.data as DatabaseData;
+      if (typeof db.id === 'string' && db.id) {
+        map[db.id] = db;
+      }
+    }
+    if (Array.isArray(node.content)) {
+      for (const child of node.content) {
+        walk(child);
+      }
+    }
+  }
+
+  walk(content);
+  return Object.keys(map).length > 0 ? map : undefined;
+}
+
 export function parseNoteJson(raw: string, fallbackTitle: string): NoteDocument {
   const now = new Date().toISOString();
   try {
@@ -118,6 +174,12 @@ export function parseNoteJson(raw: string, fallbackTitle: string): NoteDocument 
       parsed.content && parsed.content.type === 'doc'
         ? parsed.content
         : { type: 'doc', content: [{ type: 'paragraph' }] };
+
+    const databases =
+      extractDatabasesFromContent(content) ??
+      (parsed.databases && typeof parsed.databases === 'object'
+        ? parsed.databases
+        : undefined);
 
     return {
       schemaVersion: NOTE_SCHEMA_VERSION,
@@ -132,6 +194,7 @@ export function parseNoteJson(raw: string, fallbackTitle: string): NoteDocument 
         properties: parsed.meta?.properties,
       },
       links: extractWikilinksFromContent(content),
+      ...(databases ? { databases } : {}),
       content,
     };
   } catch {
@@ -161,6 +224,7 @@ export function applyTemplatePlaceholders(
 ): NoteDocument {
   const now = new Date().toISOString();
   const content = replacePlaceholdersInJson(templateDoc.content, vars);
+  const databases = extractDatabasesFromContent(content);
   return {
     schemaVersion: NOTE_SCHEMA_VERSION,
     type: 'nobsidian-note',
@@ -172,6 +236,7 @@ export function applyTemplatePlaceholders(
       tags: [...(templateDoc.meta.tags || [])],
     },
     links: extractWikilinksFromContent(content),
+    ...(databases ? { databases } : {}),
     content,
   };
 }

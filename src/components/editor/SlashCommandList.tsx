@@ -13,6 +13,8 @@ import {
   ListOrdered,
   Minus,
   Quote,
+  Sigma,
+  Table2,
   Youtube,
 } from 'lucide-react';
 
@@ -41,7 +43,11 @@ function getSlashItemIcon(id: string) {
     case 'blockquote':
       return <Quote className="h-3.5 w-3.5" />;
     case 'codeBlock':
-      return <Code2 className="h-3.5 w-3.5" />;
+      return <Code2 className="h-3.5 w-3.5 text-sky-500" />;
+    case 'math':
+      return <Sigma className="h-3.5 w-3.5 text-indigo-500" />;
+    case 'database':
+      return <Table2 className="h-3.5 w-3.5 text-[var(--accent)]" />;
     case 'divider':
       return <Minus className="h-3.5 w-3.5" />;
     case 'youtube':
