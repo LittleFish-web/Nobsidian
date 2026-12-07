@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- Sharp-cornered obsidian background (#0F1115), zero gloss -->
+  <rect x="0" y="0" width="512" height="512" fill="#0F1115" />
+
+  <!-- Subtle 1px-proportion technical outer border -->
+  <rect x="12" y="12" width="488" height="488" stroke="#222733" stroke-width="4" />
+
+  <!-- Subtle sharp corner ticks -->
+  <path d="M12 44 V12 H44 M468 12 H500 V44 M500 468 V500 H468 M44 500 H12 V468" stroke="#38BDF8" stroke-opacity="0.38" stroke-width="5" stroke-linecap="square" />
+
+  <!-- Thin inner circular graph orbit -->
+  <circle cx="256" cy="256" r="128" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="8" />
+
+  <!-- Intersecting orbital ellipses -->
+  <ellipse cx="256" cy="256" rx="172" ry="74" transform="rotate(-35 256 256)" stroke="#E2E8F0" stroke-opacity="0.88" stroke-width="13" />
+  <ellipse cx="256" cy="256" rx="172" ry="74" transform="rotate(35 256 256)" stroke="#38BDF8" stroke-width="14" />
+
+  <!-- Graph node satellites with dark #0F1115 cutouts for crisp intersections -->
+  <g>
+    <circle cx="370.7" cy="370.2" r="28" fill="#0F1115" />
+    <circle cx="370.7" cy="370.2" r="17" fill="#38BDF8" />
+
+    <circle cx="141.3" cy="141.8" r="28" fill="#0F1115" />
+    <circle cx="141.3" cy="141.8" r="17" fill="#38BDF8" />
+
+    <circle cx="141.3" cy="370.2" r="26" fill="#0F1115" />
+    <circle cx="141.3" cy="370.2" r="15" fill="#F8FAFC" />
+
+    <circle cx="370.7" cy="141.8" r="26" fill="#0F1115" />
+    <circle cx="370.7" cy="141.8" r="15" fill="#F8FAFC" />
+  </g>
+
+  <!-- Central radiant hub node -->
+  <circle cx="256" cy="256" r="52" fill="#0F1115" />
+  <circle cx="256" cy="256" r="46" fill="#38BDF8" fill-opacity="0.16" />
+  <circle cx="256" cy="256" r="36" stroke="#38BDF8" stroke-width="9" fill="#0F1115" />
+  <circle cx="256" cy="256" r="21" fill="#F8FAFC" />
+</svg>

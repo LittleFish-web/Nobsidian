@@ -7,6 +7,79 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
+const VIEWBOX = 512;
+const CENTER = 256;
+const ORBIT_RX = 172;
+const ORBIT_RY = 74;
+const RING_R = 128;
+const ANGLE_DEG = 35;
+
+function getOrbitPoint(angleDeg, phiDeg) {
+  const th = (angleDeg * Math.PI) / 180;
+  const ph = (phiDeg * Math.PI) / 180;
+  const ex = ORBIT_RX * Math.cos(ph);
+  const ey = ORBIT_RY * Math.sin(ph);
+  return {
+    x: CENTER + ex * Math.cos(th) - ey * Math.sin(th),
+    y: CENTER + ex * Math.sin(th) + ey * Math.cos(th),
+  };
+}
+
+// 4 symmetrical satellite nodes sitting directly on the two intersecting orbits
+const SATELLITES = [
+  { ...getOrbitPoint(ANGLE_DEG, 22), color: [56, 189, 248], hex: '#38BDF8' }, // cyan
+  { ...getOrbitPoint(ANGLE_DEG, 202), color: [56, 189, 248], hex: '#38BDF8' }, // cyan
+  { ...getOrbitPoint(-ANGLE_DEG, 158), color: [248, 250, 252], hex: '#F8FAFC' }, // white
+  { ...getOrbitPoint(-ANGLE_DEG, 338), color: [248, 250, 252], hex: '#F8FAFC' }, // white
+];
+
+function buildSvgSource() {
+  const n1 = SATELLITES[0];
+  const n2 = SATELLITES[1];
+  const n3 = SATELLITES[2];
+  const n4 = SATELLITES[3];
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- Sharp-cornered obsidian background (#0F1115), zero gloss -->
+  <rect x="0" y="0" width="512" height="512" fill="#0F1115" />
+
+  <!-- Subtle 1px-proportion technical outer border -->
+  <rect x="12" y="12" width="488" height="488" stroke="#222733" stroke-width="4" />
+
+  <!-- Subtle sharp corner ticks -->
+  <path d="M12 44 V12 H44 M468 12 H500 V44 M500 468 V500 H468 M44 500 H12 V468" stroke="#38BDF8" stroke-opacity="0.38" stroke-width="5" stroke-linecap="square" />
+
+  <!-- Thin inner circular graph orbit -->
+  <circle cx="256" cy="256" r="${RING_R}" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="8" />
+
+  <!-- Intersecting orbital ellipses -->
+  <ellipse cx="256" cy="256" rx="${ORBIT_RX}" ry="${ORBIT_RY}" transform="rotate(-${ANGLE_DEG} 256 256)" stroke="#E2E8F0" stroke-opacity="0.88" stroke-width="13" />
+  <ellipse cx="256" cy="256" rx="${ORBIT_RX}" ry="${ORBIT_RY}" transform="rotate(${ANGLE_DEG} 256 256)" stroke="#38BDF8" stroke-width="14" />
+
+  <!-- Graph node satellites with dark #0F1115 cutouts for crisp intersections -->
+  <g>
+    <circle cx="${n1.x.toFixed(1)}" cy="${n1.y.toFixed(1)}" r="28" fill="#0F1115" />
+    <circle cx="${n1.x.toFixed(1)}" cy="${n1.y.toFixed(1)}" r="17" fill="${n1.hex}" />
+
+    <circle cx="${n2.x.toFixed(1)}" cy="${n2.y.toFixed(1)}" r="28" fill="#0F1115" />
+    <circle cx="${n2.x.toFixed(1)}" cy="${n2.y.toFixed(1)}" r="17" fill="${n2.hex}" />
+
+    <circle cx="${n3.x.toFixed(1)}" cy="${n3.y.toFixed(1)}" r="26" fill="#0F1115" />
+    <circle cx="${n3.x.toFixed(1)}" cy="${n3.y.toFixed(1)}" r="15" fill="${n3.hex}" />
+
+    <circle cx="${n4.x.toFixed(1)}" cy="${n4.y.toFixed(1)}" r="26" fill="#0F1115" />
+    <circle cx="${n4.x.toFixed(1)}" cy="${n4.y.toFixed(1)}" r="15" fill="${n4.hex}" />
+  </g>
+
+  <!-- Central radiant hub node -->
+  <circle cx="256" cy="256" r="52" fill="#0F1115" />
+  <circle cx="256" cy="256" r="46" fill="#38BDF8" fill-opacity="0.16" />
+  <circle cx="256" cy="256" r="36" stroke="#38BDF8" stroke-width="9" fill="#0F1115" />
+  <circle cx="256" cy="256" r="21" fill="#F8FAFC" />
+</svg>
+`;
+}
+
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i += 1) {
@@ -43,7 +116,7 @@ function encodePng(width, height, rgba) {
   const raw = Buffer.alloc((stride + 1) * height);
   for (let y = 0; y < height; y += 1) {
     const rowStart = y * (stride + 1);
-    raw[rowStart] = 0; // filter type None
+    raw[rowStart] = 0;
     rgba.copy(raw, rowStart + 1, y * stride, (y + 1) * stride);
   }
 
@@ -56,139 +129,203 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function distToSegment(px, py, ax, ay, bx, by) {
-  const vx = bx - ax;
-  const vy = by - ay;
-  const wx = px - ax;
-  const wy = py - ay;
-  const c1 = vx * wx + vy * wy;
-  if (c1 <= 0) return Math.hypot(px - ax, py - ay);
-  const c2 = vx * vx + vy * vy;
-  if (c2 <= c1) return Math.hypot(px - bx, py - by);
-  const t = c1 / c2;
-  const projX = ax + t * vx;
-  const projY = ay + t * vy;
-  return Math.hypot(px - projX, py - projY);
+function distanceToRotatedEllipse(x, y, cx, cy, rx, ry, angleDeg) {
+  const th = (angleDeg * Math.PI) / 180;
+  const cosT = Math.cos(th);
+  const sinT = Math.sin(th);
+  const dx = x - cx;
+  const dy = y - cy;
+  const lx = dx * cosT + dy * sinT;
+  const ly = -dx * sinT + dy * cosT;
+
+  const rx2 = rx * rx;
+  const ry2 = ry * ry;
+  const f = (lx * lx) / rx2 + (ly * ly) / ry2 - 1;
+  const gx = (2 * lx) / rx2;
+  const gy = (2 * ly) / ry2;
+  const grad = Math.hypot(gx, gy);
+  if (grad < 1e-6) return Math.min(rx, ry);
+  return Math.abs(f) / grad;
 }
 
-function blendPixel(buf, idx, r, g, b, alpha) {
-  if (alpha <= 0) return;
-  const inv = 1 - alpha;
-  buf[idx] = Math.round(buf[idx] * inv + r * alpha);
-  buf[idx + 1] = Math.round(buf[idx + 1] * inv + g * alpha);
-  buf[idx + 2] = Math.round(buf[idx + 2] * inv + b * alpha);
-  buf[idx + 3] = 255;
+function smoothCoverage(dist, halfWidth, aaWidth) {
+  const edge = dist - halfWidth;
+  if (edge <= -aaWidth) return 1;
+  if (edge >= aaWidth) return 0;
+  return 0.5 - edge / (2 * aaWidth);
+}
+
+function blendColor(curR, curG, curB, fg, alpha) {
+  if (alpha <= 0) return [curR, curG, curB];
+  const a = Math.min(1, Math.max(0, alpha));
+  const inv = 1 - a;
+  return [
+    curR * inv + fg[0] * a,
+    curG * inv + fg[1] * a,
+    curB * inv + fg[2] * a,
+  ];
 }
 
 /**
- * Renders a crisp, sharp-cornered (rounded-none) geometric Nobsidian icon at `size x size`.
+ * Supersampled anti-aliased rasterizer matching `build/icon.svg` cleanly
+ * across sizes from 16x16 up to 512x512, compensating line weight slightly at tiny icon sizes.
  */
-function renderNobsidianRgba(size) {
+function renderOrbitalGraphRgba(size) {
   const rgba = Buffer.alloc(size * size * 4);
-  const sub = 4; // 4x4 supersampling for clean edges
+  const sub = size <= 64 ? 6 : 4;
 
-  // Colors: obsidian dark background, crisp slate border, pure white stems, cobalt accent diagonal
-  const bg = [17, 17, 20];
-  const innerBg = [23, 24, 29];
-  const borderCol = [56, 59, 70];
-  const stemCol = [244, 244, 247];
-  const accentCol = [59, 130, 246];
-  const accentGlow = [96, 165, 250];
+  const bg = [15, 17, 21]; // #0F1115
+  const frameCol = [34, 39, 51]; // #222733
+  const cyan = [56, 189, 248]; // #38BDF8
+  const white = [248, 250, 252]; // #F8FAFC
+  const offWhite = [226, 232, 240]; // #E2E8F0
 
-  const pad = 0.24;
-  const xLeft = pad;
-  const xRight = 1 - pad;
-  const yTop = 0.22;
-  const yBottom = 0.78;
-  const stemHalfW = 0.068;
-  const diagHalfW = 0.062;
-  const borderPx = Math.max(1 / size, 0.032);
+  // Small icons (16..32 px) get slightly bolder strokes for sharp Windows taskbar legibility
+  const strokeScale = size <= 24 ? 1.55 : size <= 48 ? 1.25 : 1.0;
+  const aa = (VIEWBOX / size) * 0.65;
+
+  const ringHalfW = 4.0 * strokeScale;
+  const whiteOrbitHalfW = 6.5 * strokeScale;
+  const cyanOrbitHalfW = 7.0 * strokeScale;
+  const frameThickness = size <= 24 ? 14 : 4.5;
+  const nodeScale = size <= 24 ? 1.28 : size <= 48 ? 1.12 : 1.0;
 
   for (let py = 0; py < size; py += 1) {
     for (let px = 0; px < size; px += 1) {
-      let rAcc = 0;
-      let gAcc = 0;
-      let bAcc = 0;
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
 
       for (let sy = 0; sy < sub; sy += 1) {
         for (let sx = 0; sx < sub; sx += 1) {
-          const nx = (px + (sx + 0.5) / sub) / size;
-          const ny = (py + (sy + 0.5) / sub) / size;
+          const vx = ((px + (sx + 0.5) / sub) / size) * VIEWBOX;
+          const vy = ((py + (sy + 0.5) / sub) / size) * VIEWBOX;
 
           let r = bg[0];
           let g = bg[1];
           let b = bg[2];
 
-          // Inner recessed square field
-          if (nx > 0.08 && nx < 0.92 && ny > 0.08 && ny < 0.92) {
-            r = innerBg[0];
-            g = innerBg[1];
-            b = innerBg[2];
-          }
-
-          // Sharp 1px/scaled border frame (rounded-none)
+          // Crisp sharp-cornered outer border
           if (
-            nx < borderPx ||
-            nx > 1 - borderPx ||
-            ny < borderPx ||
-            ny > 1 - borderPx
+            vx >= 10 &&
+            vx <= 502 &&
+            vy >= 10 &&
+            vy <= 502 &&
+            (vx < 10 + frameThickness ||
+              vx > 502 - frameThickness ||
+              vy < 10 + frameThickness ||
+              vy > 502 - frameThickness)
           ) {
-            r = borderCol[0];
-            g = borderCol[1];
-            b = borderCol[2];
+            [r, g, b] = blendColor(r, g, b, frameCol, 0.95);
+            // Subtle cyan corner ticks
+            const inCornerX = vx < 46 || vx > 466;
+            const inCornerY = vy < 46 || vy > 466;
+            if (inCornerX && inCornerY) {
+              [r, g, b] = blendColor(r, g, b, cyan, 0.38);
+            }
           }
 
-          // Top subtle accent line
-          if (ny >= borderPx && ny < borderPx * 1.9 && nx >= borderPx && nx <= 1 - borderPx) {
-            r = accentCol[0];
-            g = accentCol[1];
-            b = accentCol[2];
-          }
+          const distCenter = Math.hypot(vx - CENTER, vy - CENTER);
 
-          // Diagonal cobalt stroke of "N"
-          const dDiag = distToSegment(
-            nx,
-            ny,
-            xLeft + stemHalfW * 0.45,
-            yTop + 0.025,
-            xRight - stemHalfW * 0.45,
-            yBottom - 0.025,
+          // Thin circular inner orbit
+          const ringCov = smoothCoverage(
+            Math.abs(distCenter - RING_R),
+            ringHalfW,
+            aa,
           );
-          if (dDiag <= diagHalfW && ny >= yTop && ny <= yBottom) {
-            r = ny < 0.5 ? accentGlow[0] : accentCol[0];
-            g = ny < 0.5 ? accentGlow[1] : accentCol[1];
-            b = ny < 0.5 ? accentGlow[2] : accentCol[2];
+          if (ringCov > 0) {
+            [r, g, b] = blendColor(r, g, b, cyan, ringCov * 0.34);
           }
 
-          // Left & right crisp vertical stems of "N"
-          const inLeftStem =
-            Math.abs(nx - xLeft) <= stemHalfW && ny >= yTop && ny <= yBottom;
-          const inRightStem =
-            Math.abs(nx - xRight) <= stemHalfW && ny >= yTop && ny <= yBottom;
-
-          if (inLeftStem || inRightStem) {
-            r = stemCol[0];
-            g = stemCol[1];
-            b = stemCol[2];
+          // White tilted orbit (-35 deg)
+          const dWhiteOrbit = distanceToRotatedEllipse(
+            vx,
+            vy,
+            CENTER,
+            CENTER,
+            ORBIT_RX,
+            ORBIT_RY,
+            -ANGLE_DEG,
+          );
+          const whiteOrbitCov = smoothCoverage(dWhiteOrbit, whiteOrbitHalfW, aa);
+          if (whiteOrbitCov > 0) {
+            [r, g, b] = blendColor(r, g, b, offWhite, whiteOrbitCov * 0.9);
           }
 
-          rAcc += r;
-          gAcc += g;
-          bAcc += b;
+          // Cyan tilted orbit (+35 deg)
+          const dCyanOrbit = distanceToRotatedEllipse(
+            vx,
+            vy,
+            CENTER,
+            CENTER,
+            ORBIT_RX,
+            ORBIT_RY,
+            ANGLE_DEG,
+          );
+          const cyanOrbitGlow = smoothCoverage(dCyanOrbit, cyanOrbitHalfW + 8, aa * 2);
+          if (cyanOrbitGlow > 0) {
+            [r, g, b] = blendColor(r, g, b, cyan, cyanOrbitGlow * 0.14);
+          }
+          const cyanOrbitCov = smoothCoverage(dCyanOrbit, cyanOrbitHalfW, aa);
+          if (cyanOrbitCov > 0) {
+            [r, g, b] = blendColor(r, g, b, cyan, cyanOrbitCov);
+          }
+
+          // 4 Satellite graph nodes with #0F1115 dark cutout halos
+          for (let i = 0; i < SATELLITES.length; i += 1) {
+            const sat = SATELLITES[i];
+            const dSat = Math.hypot(vx - sat.x, vy - sat.y);
+            const nodeR = (i < 2 ? 17 : 15) * nodeScale;
+            const cutoutR = nodeR + 10.5 * nodeScale;
+
+            const cutCov = smoothCoverage(dSat, cutoutR, aa);
+            if (cutCov > 0) {
+              [r, g, b] = blendColor(r, g, b, bg, cutCov);
+            }
+            const satGlow = smoothCoverage(dSat, nodeR + 6 * nodeScale, aa * 1.5);
+            if (satGlow > 0 && i < 2) {
+              [r, g, b] = blendColor(r, g, b, cyan, satGlow * 0.25);
+            }
+            const dotCov = smoothCoverage(dSat, nodeR, aa);
+            if (dotCov > 0) {
+              [r, g, b] = blendColor(r, g, b, sat.color, dotCov);
+            }
+          }
+
+          // Central radiant hub node
+          const hubCutCov = smoothCoverage(distCenter, 52 * nodeScale, aa);
+          if (hubCutCov > 0) {
+            [r, g, b] = blendColor(r, g, b, bg, hubCutCov);
+          }
+          const hubHalo = smoothCoverage(distCenter, 48 * nodeScale, aa * 2);
+          if (hubHalo > 0) {
+            [r, g, b] = blendColor(r, g, b, cyan, hubHalo * 0.18);
+          }
+          const hubRingCov = smoothCoverage(
+            Math.abs(distCenter - 36 * nodeScale),
+            4.5 * strokeScale,
+            aa,
+          );
+          if (hubRingCov > 0) {
+            [r, g, b] = blendColor(r, g, b, cyan, hubRingCov);
+          }
+          const hubCoreCov = smoothCoverage(distCenter, 21 * nodeScale, aa);
+          if (hubCoreCov > 0) {
+            [r, g, b] = blendColor(r, g, b, white, hubCoreCov);
+          }
+
+          rSum += r;
+          gSum += g;
+          bSum += b;
         }
       }
 
       const samples = sub * sub;
       const idx = (py * size + px) * 4;
-      rgba[idx] = Math.round(rAcc / samples);
-      rgba[idx + 1] = Math.round(gAcc / samples);
-      rgba[idx + 2] = Math.round(bAcc / samples);
+      rgba[idx] = Math.round(rSum / samples);
+      rgba[idx + 1] = Math.round(gSum / samples);
+      rgba[idx + 2] = Math.round(bSum / samples);
       rgba[idx + 3] = 255;
-
-      // Tiny crisp notch accent at bottom-right corner
-      if (px >= Math.floor(size * 0.84) && py >= Math.floor(size * 0.84) && px < Math.floor(size * 0.91) && py < Math.floor(size * 0.91)) {
-        blendPixel(rgba, idx, accentCol[0], accentCol[1], accentCol[2], 0.95);
-      }
     }
   }
 
@@ -198,8 +335,8 @@ function renderNobsidianRgba(size) {
 function encodeIco(pngFrames) {
   const count = pngFrames.length;
   const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0); // reserved
-  header.writeUInt16LE(1, 2); // ICO type
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
   header.writeUInt16LE(count, 4);
 
   const dirEntries = [];
@@ -209,10 +346,10 @@ function encodeIco(pngFrames) {
     const entry = Buffer.alloc(16);
     entry[0] = frame.size >= 256 ? 0 : frame.size;
     entry[1] = frame.size >= 256 ? 0 : frame.size;
-    entry[2] = 0; // palette count
-    entry[3] = 0; // reserved
-    entry.writeUInt16LE(1, 4); // planes
-    entry.writeUInt16LE(32, 6); // bpp
+    entry[2] = 0;
+    entry[3] = 0;
+    entry.writeUInt16LE(1, 4);
+    entry.writeUInt16LE(32, 6);
     entry.writeUInt32LE(frame.png.length, 8);
     entry.writeUInt32LE(offset, 12);
     dirEntries.push(entry);
@@ -228,20 +365,28 @@ function encodeIco(pngFrames) {
 
 function main() {
   const buildDir = path.resolve(rootDir, 'build');
+  const publicDir = path.resolve(rootDir, 'public');
   fs.mkdirSync(buildDir, { recursive: true });
+  fs.mkdirSync(publicDir, { recursive: true });
 
-  const icon512 = encodePng(512, 512, renderNobsidianRgba(512));
+  const svgSource = buildSvgSource();
+  fs.writeFileSync(path.join(buildDir, 'icon.svg'), svgSource, 'utf-8');
+  fs.writeFileSync(path.join(publicDir, 'icon.svg'), svgSource, 'utf-8');
+
+  const icon512 = encodePng(512, 512, renderOrbitalGraphRgba(512));
   fs.writeFileSync(path.join(buildDir, 'icon.png'), icon512);
 
   const icoSizes = [16, 24, 32, 48, 64, 128, 256];
   const icoFrames = icoSizes.map((size) => ({
     size,
-    png: encodePng(size, size, renderNobsidianRgba(size)),
+    png: encodePng(size, size, renderOrbitalGraphRgba(size)),
   }));
   const icoBuffer = encodeIco(icoFrames);
   fs.writeFileSync(path.join(buildDir, 'icon.ico'), icoBuffer);
 
-  console.log('[icons] Generated build/icon.png (512x512) and build/icon.ico (multi-res up to 256x256).');
+  console.log(
+    '[icons] Generated build/icon.svg, public/icon.svg, build/icon.png (512x512), and build/icon.ico (16..256px).',
+  );
 }
 
 main();
