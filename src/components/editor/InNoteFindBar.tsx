@@ -93,7 +93,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
   return (
     <div
       onMouseDown={(e) => e.stopPropagation()}
-      className="absolute right-4 top-11 z-30 flex flex-wrap items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-xs shadow-lg"
+      className="nobsidian-animate-pop absolute right-4 top-11 z-30 flex flex-wrap items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-xs shadow-lg"
     >
       {/* Mode Switcher */}
       <div className="flex items-center border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-0.5 rounded-none">

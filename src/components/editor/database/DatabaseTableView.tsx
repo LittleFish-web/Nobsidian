@@ -1178,7 +1178,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-1.5 text-xs shadow-xl"
+            className="nobsidian-animate-pop rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-1.5 text-xs shadow-xl"
           >
             <button
               type="button"
@@ -1242,7 +1242,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-3 text-xs shadow-xl"
+            className="nobsidian-animate-pop rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-3 text-xs shadow-xl"
           >
             <div className="mb-2 text-[11px] font-semibold text-[var(--text-primary)]">
               Tambah Kolom Baru
@@ -1322,7 +1322,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-2 text-xs shadow-xl"
+            className="nobsidian-animate-pop rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-2 text-xs shadow-xl"
           >
             <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               <span>Pilih Opsi</span>

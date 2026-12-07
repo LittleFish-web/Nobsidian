@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { WelcomeVaultScreen } from './components/layout/WelcomeVaultScreen';
+import { QuickCaptureWindow } from './components/quickcapture/QuickCaptureWindow';
 import { useVaultStore } from './store/useVaultStore';
+
+const IS_QUICK_CAPTURE =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('window') === 'quick-capture';
 
 export function App() {
   const vault = useVaultStore((s) => s.vault);
@@ -9,8 +14,14 @@ export function App() {
   const initVault = useVaultStore((s) => s.initVault);
 
   useEffect(() => {
-    void initVault();
+    if (!IS_QUICK_CAPTURE) {
+      void initVault();
+    }
   }, [initVault]);
+
+  if (IS_QUICK_CAPTURE) {
+    return <QuickCaptureWindow />;
+  }
 
   if (!initialized) {
     return (
@@ -26,4 +37,5 @@ export function App() {
 
   return <AppShell />;
 }
+
 export default App;

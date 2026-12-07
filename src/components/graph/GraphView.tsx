@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d';
-import { RefreshCw, RotateCcw } from 'lucide-react';
+import { Hash, RefreshCw, RotateCcw } from 'lucide-react';
 import { stripKnownExtension } from '../../lib/vaultUrl';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useVaultStore } from '../../store/useVaultStore';
@@ -11,6 +11,7 @@ import type { FileNode, GraphNoteMeta } from '../../types/vault';
 export function GraphView() {
   const vault = useVaultStore((s) => s.vault);
   const tree = useVaultStore((s) => s.tree);
+  const noteRevision = useVaultStore((s) => s.noteRevision);
   const theme = useThemeStore((s) => s.theme);
   const splitEnabled = useWorkspaceStore((s) => s.splitEnabled);
   const openFile = useWorkspaceStore((s) => s.openFile);
@@ -18,6 +19,7 @@ export function GraphView() {
 
   const [showMedia, setShowMedia] = useState(true);
   const [showFolderLinks, setShowFolderLinks] = useState(true);
+  const [selectedTag, setSelectedTag] = useState<string>('');
   const [noteIndex, setNoteIndex] = useState<GraphNoteMeta[]>([]);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
@@ -37,7 +39,19 @@ export function GraphView() {
 
   useEffect(() => {
     void loadGraphIndex();
-  }, [loadGraphIndex, tree]);
+  }, [loadGraphIndex, tree, noteRevision]);
+
+  const availableTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    for (const meta of noteIndex) {
+      if (Array.isArray(meta.tags)) {
+        for (const t of meta.tags) {
+          if (t) tagSet.add(t);
+        }
+      }
+    }
+    return Array.from(tagSet).sort((a, b) => a.localeCompare(b));
+  }, [noteIndex]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -82,6 +96,11 @@ export function GraphView() {
 
     const notePathByLookup = new Map<string, string>();
 
+    const noteMetaByPath = new Map<string, GraphNoteMeta>();
+    for (const meta of noteIndex) {
+      noteMetaByPath.set(meta.path, meta);
+    }
+
     function walkTree(items: FileNode[], parentId: string | null) {
       for (const item of items) {
         if (item.kind === 'folder') {
@@ -103,6 +122,14 @@ export function GraphView() {
             walkTree(item.children, showFolderLinks ? folderId : null);
           }
           continue;
+        }
+
+        if (selectedTag) {
+          if (item.kind !== 'note') continue;
+          const meta = noteMetaByPath.get(item.path);
+          if (!meta || !Array.isArray(meta.tags) || !meta.tags.includes(selectedTag)) {
+            continue;
+          }
         }
 
         const isMedia = item.kind === 'pdf' || item.kind === 'image';
@@ -173,7 +200,7 @@ export function GraphView() {
       nodes: Array.from(nodeMap.values()),
       links,
     };
-  }, [tree, noteIndex, showMedia, showFolderLinks, vault]);
+  }, [tree, noteIndex, showMedia, showFolderLinks, selectedTag, vault]);
 
   const neighborsByNode = useMemo(() => {
     const map = new Map<string, Set<string>>();
@@ -309,6 +336,24 @@ export function GraphView() {
           />
           <span>Tampilkan Hierarki Folder</span>
         </label>
+
+        {/* Tag Filter */}
+        <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] pt-2">
+          <Hash className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+          <select
+            value={selectedTag}
+            onChange={(e) => setSelectedTag(e.target.value)}
+            aria-label="Filter berdasarkan tag"
+            className="min-w-0 flex-1 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+          >
+            <option value="">Semua Tag</option>
+            {availableTags.map((tag) => (
+              <option key={tag} value={tag}>
+                #{tag}
+              </option>
+            ))}
+          </select>
+        </div>
 
         {/* Legend */}
         <div className="mt-1 flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-muted)]">

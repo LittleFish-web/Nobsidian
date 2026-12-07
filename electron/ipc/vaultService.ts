@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import type { JSONContent } from '@tiptap/react';
+import { shell } from 'electron';
+import { extractTagsFromContent, normalizeTagBody } from '../../src/lib/tagUtils';
 import { loadSettings, rememberVaultPath, saveSettings } from './settingsStore';
 
 export type FileKind = 'folder' | 'note' | 'canvas' | 'pdf' | 'image';
@@ -27,6 +30,7 @@ export interface GraphNoteMeta {
   path: string;
   title: string;
   links: string[];
+  tags: string[];
 }
 
 const IGNORED_ENTRIES = new Set([
@@ -36,6 +40,7 @@ const IGNORED_ENTRIES = new Set([
   'Thumbs.db',
   'desktop.ini',
   '.vault-order.json',
+  '_snippets',
 ]);
 
 const IMAGE_EXTENSIONS = new Set([
@@ -345,6 +350,19 @@ export async function deleteVaultPath(relPath: string): Promise<void> {
   await fsp.rm(target, { recursive: true, force: true });
 }
 
+export async function trashVaultFile(relPath: string): Promise<void> {
+  const target = resolveSafePath(relPath);
+  const stat = await fsp.lstat(target);
+  if (stat.isDirectory()) {
+    throw new Error('Penghapusan cepat hanya diizinkan untuk file, bukan folder.');
+  }
+  try {
+    await shell.trashItem(target);
+  } catch {
+    await fsp.unlink(target);
+  }
+}
+
 function sanitizeAssetFilename(rawName: string): string {
   const base = path.basename(rawName || 'asset.png').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
   const trimmed = base.trim() || 'asset.png';
@@ -429,9 +447,10 @@ async function collectNotesRecursive(
       try {
         const raw = await fsp.readFile(entryAbs, 'utf-8');
         const parsed = JSON.parse(raw) as {
-          meta?: { title?: string };
+          meta?: { title?: string; tags?: unknown };
+          tags?: unknown;
           links?: unknown;
-          content?: unknown;
+          content?: JSONContent;
         };
         const title =
           typeof parsed.meta?.title === 'string' && parsed.meta.title.trim()
@@ -450,16 +469,37 @@ async function collectNotesRecursive(
           extractWikilinksFromJson(parsed.content, linkSet);
         }
 
+        const tagSet = new Set<string>();
+        if (Array.isArray(parsed.tags)) {
+          for (const t of parsed.tags) {
+            const clean = normalizeTagBody(String(t));
+            if (clean) tagSet.add(clean);
+          }
+        }
+        if (Array.isArray(parsed.meta?.tags)) {
+          for (const t of parsed.meta.tags) {
+            const clean = normalizeTagBody(String(t));
+            if (clean) tagSet.add(clean);
+          }
+        }
+        if (parsed.content) {
+          for (const t of extractTagsFromContent(parsed.content)) {
+            tagSet.add(t);
+          }
+        }
+
         out.push({
           path: toPosixPath(entryRel),
           title,
           links: Array.from(linkSet),
+          tags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
         });
       } catch {
         out.push({
           path: toPosixPath(entryRel),
           title: fallbackTitle,
           links: [],
+          tags: [],
         });
       }
     }

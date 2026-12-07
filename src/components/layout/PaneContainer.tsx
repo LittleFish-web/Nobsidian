@@ -4,7 +4,9 @@ import {
   FilePlus2,
   GripVertical,
   ListTree,
+  Maximize2,
   Network,
+  PanelLeftOpen,
   Search,
   X,
 } from 'lucide-react';
@@ -26,6 +28,7 @@ import { CanvasViewer } from '../viewers/CanvasViewer';
 import { ImageViewer } from '../viewers/ImageViewer';
 import { PdfViewer } from '../viewers/PdfViewer';
 import { ErrorBoundary } from './ErrorBoundary';
+import { PomodoroWidget } from './PomodoroWidget';
 
 interface PaneContainerProps {
   paneId: PaneId;
@@ -47,6 +50,10 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
   const openPrompt = useUiStore((s) => s.openPrompt);
   const rightPanelOpen = useUiStore((s) => s.rightPanelOpen);
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
+  const isSidebarCollapsed = useUiStore((s) => s.isSidebarCollapsed);
+  const toggleSidebarCollapsed = useUiStore((s) => s.toggleSidebarCollapsed);
+  const focusMode = useUiStore((s) => s.focusMode);
+  const toggleFocusMode = useUiStore((s) => s.toggleFocusMode);
 
   const isActive = activePane === paneId;
   const isHeaderDraggable = view.type === 'file' || view.type === 'graph';
@@ -231,19 +238,44 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
       onMouseDown={() => setActivePane(paneId)}
       className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-none bg-[var(--bg-primary)]"
     >
-      {/* Pane Top Bar with subtle 2px top accent bar for active split pane */}
+      {/* Pane Top Bar (animates closed smoothly in single-pane Focus Mode) */}
       <header
-        className={`flex h-10 shrink-0 items-center justify-between gap-2 border-t-2 border-b border-b-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 px-2.5 transition-colors ${
+        aria-hidden={focusMode && !splitEnabled}
+        className={`flex shrink-0 items-center justify-between gap-2 overflow-hidden bg-[var(--bg-secondary)]/70 px-2.5 transition-[height,opacity,border-color] duration-200 ease-[var(--ease-zen)] ${
+          focusMode && !splitEnabled
+            ? 'pointer-events-none h-0 border-t-0 border-b-0 opacity-0'
+            : 'h-10 border-t-2 border-b border-b-[var(--border-subtle)] opacity-100'
+        } ${
           splitEnabled && isActive
             ? 'border-t-[var(--accent)]'
             : 'border-t-transparent'
         }`}
       >
         <div className="flex min-w-0 items-center gap-1.5">
+          {paneId === 'left' && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSidebarCollapsed();
+              }}
+              title="Buka Sidebar (Ctrl+\)"
+              aria-label="Buka Sidebar"
+              tabIndex={!focusMode && isSidebarCollapsed ? 0 : -1}
+              className={`nobsidian-no-drag shrink-0 overflow-hidden rounded-none text-[var(--text-secondary)] transition-[width,opacity,transform,background-color,color] duration-200 ease-[var(--ease-zen)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-90 ${
+                !focusMode && isSidebarCollapsed
+                  ? 'w-6 p-1 opacity-100 scale-100'
+                  : 'pointer-events-none w-0 p-0 opacity-0 scale-90'
+              }`}
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          )}
           {renderHeaderTitle()}
         </div>
 
         <div className="flex items-center gap-1">
+          {(!splitEnabled || paneId === 'right') && <PomodoroWidget />}
           {(!splitEnabled || paneId === 'left') && (
             <button
               type="button"
@@ -251,7 +283,11 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 e.stopPropagation();
                 toggleSplit();
               }}
-              title={splitEnabled ? 'Tutup Split View (Ctrl+\\)' : 'Buka Split View (Ctrl+\\)'}
+              title={
+                splitEnabled
+                  ? 'Tutup Split View (Ctrl+Shift+\\)'
+                  : 'Buka Split View (Ctrl+Shift+\\)'
+              }
               className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
                 splitEnabled
                   ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
@@ -263,22 +299,43 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
             </button>
           )}
           {(!splitEnabled || paneId === 'right') && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleRightPanel();
-              }}
-              title={rightPanelOpen ? 'Tutup Panel Outline' : 'Buka Panel Outline'}
-              className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
-                rightPanelOpen
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <ListTree className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Outline</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleFocusMode();
+                }}
+                title="Focus Mode (Ctrl+Shift+Z)"
+                className={`flex items-center gap-1 rounded-none px-1.5 py-1 text-xs transition-colors ${
+                  focusMode
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleRightPanel();
+                }}
+                title={
+                  rightPanelOpen
+                    ? 'Tutup Panel Outline / Backlinks'
+                    : 'Buka Panel Outline / Backlinks'
+                }
+                className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
+                  rightPanelOpen
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <ListTree className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Panel</span>
+              </button>
+            </>
           )}
           {splitEnabled && (
             <button

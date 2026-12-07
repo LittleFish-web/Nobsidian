@@ -6,6 +6,7 @@ import {
   LayoutTemplate,
   Moon,
   Network,
+  PanelLeftClose,
   RefreshCw,
   Search,
   Settings,
@@ -17,6 +18,8 @@ import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { FileTree } from './FileTree';
+import { SidebarShortcuts } from './SidebarShortcuts';
+import { SidebarTags } from './SidebarTags';
 
 interface SidebarProps {
   width: number;
@@ -41,6 +44,7 @@ export function Sidebar({ width }: SidebarProps) {
   const openTemplateModal = useUiStore((s) => s.openTemplateModal);
   const openSettingsModal = useUiStore((s) => s.openSettingsModal);
   const openPrompt = useUiStore((s) => s.openPrompt);
+  const toggleSidebarCollapsed = useUiStore((s) => s.toggleSidebarCollapsed);
 
   const handleNewNote = () => {
     openPrompt({
@@ -85,17 +89,28 @@ export function Sidebar({ width }: SidebarProps) {
       style={{ width }}
       className="flex h-full shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] select-none"
     >
-      {/* Vault header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
-            {vault?.name || 'Nobsidian'}
-          </div>
-          <div
-            title={vault?.path}
-            className="truncate text-[11px] text-[var(--text-muted)]"
+      {/* Vault header with top-left collapse button */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-2.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            title="Tutup Sidebar (Ctrl+\)"
+            aria-label="Tutup Sidebar"
+            className="nobsidian-no-drag shrink-0 rounded-none p-1 text-[var(--text-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-90"
           >
-            {vault?.path}
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+              {vault?.name || 'Nobsidian'}
+            </div>
+            <div
+              title={vault?.path}
+              className="truncate text-[11px] text-[var(--text-muted)]"
+            >
+              {vault?.path}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -164,6 +179,9 @@ export function Sidebar({ width }: SidebarProps) {
         </button>
       </div>
 
+      {/* Collapsible Shortcuts Cheat Sheet */}
+      <SidebarShortcuts />
+
       {/* Explorer section header */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -200,6 +218,9 @@ export function Sidebar({ width }: SidebarProps) {
       {/* Recursive physical folder tree */}
       <FileTree />
 
+      {/* Collapsible #tags browser */}
+      <SidebarTags />
+
       {/* Footer theme toggle & settings */}
       <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-3 py-2">
         <button
@@ -223,12 +244,12 @@ export function Sidebar({ width }: SidebarProps) {
           <button
             type="button"
             onClick={() => openSettingsModal('gcal')}
-            title="Pengaturan (Google Calendar)"
+            title="Pengaturan (Google Calendar & CSS Snippets)"
             className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
-          <span className="text-[11px] text-[var(--text-muted)]">Fase 2</span>
+          <span className="text-[11px] text-[var(--text-muted)]">Fase 3</span>
         </div>
       </div>
     </aside>

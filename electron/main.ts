@@ -1,8 +1,13 @@
 import path from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, globalShortcut, shell } from 'electron';
 import { registerIpcHandlers } from './ipc/registerIpc';
 import { initializeVaultFromSettings } from './ipc/vaultService';
 import { registerVaultScheme, setupVaultProtocol } from './protocol/vaultProtocol';
+import {
+  destroyQuickCaptureWindow,
+  registerQuickCaptureShortcut,
+} from './quickCapture';
+import { stopSnippetsWatcher, watchSnippetsFolder } from './snippetService';
 
 // Must be called before app.whenReady()
 registerVaultScheme();
@@ -49,17 +54,28 @@ function createMainWindow(): BrowserWindow {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.nobsidian.app');
+  }
   setupVaultProtocol();
   initializeVaultFromSettings();
   registerIpcHandlers(() => mainWindow);
 
   mainWindow = createMainWindow();
+  registerQuickCaptureShortcut();
+  watchSnippetsFolder(() => mainWindow);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       mainWindow = createMainWindow();
     }
   });
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  stopSnippetsWatcher();
+  destroyQuickCaptureWindow();
 });
 
 app.on('window-all-closed', () => {

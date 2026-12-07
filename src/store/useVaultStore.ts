@@ -69,8 +69,12 @@ interface VaultState {
   loading: boolean;
   initialized: boolean;
   error: string | null;
+  noteRevision: number;
+  externalUpdate: { relPath: string; nonce: number } | null;
 
   initVault: () => Promise<void>;
+  notifyNoteSaved: () => void;
+  notifyExternalNoteUpdate: (relPath: string) => void;
   selectVault: () => Promise<VaultInfo | null>;
   refreshTree: () => Promise<void>;
   toggleFolder: (folderPath: string) => void;
@@ -81,6 +85,7 @@ interface VaultState {
   createFolder: (name: string, parentDir?: string) => Promise<string>;
   renameItem: (oldPath: string, newName: string) => Promise<string>;
   deleteItem: (targetPath: string) => Promise<void>;
+  trashFileItem: (targetPath: string) => Promise<void>;
   reorderOrMoveNode: (
     sourcePath: string,
     targetPath: string | null,
@@ -109,6 +114,15 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   loading: false,
   initialized: false,
   error: null,
+  noteRevision: 0,
+  externalUpdate: null,
+
+  notifyNoteSaved: () => set((s) => ({ noteRevision: s.noteRevision + 1 })),
+  notifyExternalNoteUpdate: (relPath) =>
+    set((s) => ({
+      noteRevision: s.noteRevision + 1,
+      externalUpdate: { relPath, nonce: Date.now() },
+    })),
 
   initVault: async () => {
     set({ loading: true, error: null });
@@ -333,6 +347,29 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     }
 
     await get().refreshTree();
+  },
+
+  trashFileItem: async (targetPath) => {
+    await window.nobsidian.trashFile(targetPath);
+    useWorkspaceStore.getState().handlePathDeleted(targetPath);
+
+    const nextOrder = { ...get().vaultOrder };
+    let orderChanged = false;
+    const parent = getParentDir(targetPath);
+    const targetName = getBaseName(targetPath);
+    if (Array.isArray(nextOrder[parent])) {
+      const filtered = nextOrder[parent].filter((name) => name !== targetName);
+      if (filtered.length !== nextOrder[parent].length) {
+        nextOrder[parent] = filtered;
+        orderChanged = true;
+      }
+    }
+    if (orderChanged) {
+      await writeVaultOrderSafe(nextOrder);
+    }
+
+    await get().refreshTree();
+    get().notifyNoteSaved();
   },
 
   reorderOrMoveNode: async (sourcePath, targetPath, position) => {

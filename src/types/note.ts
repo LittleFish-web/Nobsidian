@@ -77,6 +77,8 @@ export interface NoteDocument {
   schemaVersion: typeof NOTE_SCHEMA_VERSION;
   type: 'nobsidian-note';
   meta: NoteMetadata;
+  /** Top-level synced list of inline #tags extracted from editor content */
+  tags?: string[];
   /** Cached wikilink targets extracted from editor content for fast Graph View & Backlinks */
   links: string[];
   /** Cached structured databases extracted from databaseBlock nodes for querying & Phase 4 RAG */

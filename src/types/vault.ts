@@ -29,6 +29,48 @@ export interface GraphNoteMeta {
   path: string;
   title: string;
   links: string[];
+  tags: string[];
+}
+
+export interface BacklinkSnippet {
+  text: string;
+  matchStart: number;
+  matchEnd: number;
+}
+
+export interface BacklinkEntry {
+  sourcePath: string;
+  sourceTitle: string;
+  sourceFolder: string;
+  linkCount: number;
+  snippets: BacklinkSnippet[];
+}
+
+export interface TagNoteRef {
+  path: string;
+  title: string;
+  folder: string;
+}
+
+export interface TagIndexEntry {
+  tag: string;
+  count: number;
+  notes: TagNoteRef[];
+}
+
+export interface CssSnippetItem {
+  name: string;
+  enabled: boolean;
+  css: string;
+}
+
+export interface QuickCapturePayload {
+  text: string;
+  target: 'daily' | 'inbox';
+}
+
+export interface QuickCaptureResult {
+  relPath: string;
 }
 
 export interface VaultSearchSnippet {
@@ -59,6 +101,7 @@ export interface NobsidianApi {
   createFolder: (relPath: string) => Promise<void>;
   renamePath: (oldRelPath: string, newRelPath: string) => Promise<void>;
   deletePath: (relPath: string) => Promise<void>;
+  trashFile: (relPath: string) => Promise<void>;
   saveAsset: (fileName: string, data: Uint8Array | string) => Promise<SaveAssetResult>;
   readGraphIndex: () => Promise<GraphNoteMeta[]>;
   searchVault: (
@@ -71,6 +114,23 @@ export interface NobsidianApi {
     rawNoteJson?: string,
   ) => Promise<ExportResult>;
   showItemInFolder: (filePath: string) => Promise<void>;
+  getBacklinks: (relPath: string) => Promise<BacklinkEntry[]>;
+  getTagIndex: () => Promise<TagIndexEntry[]>;
+  notify: (title: string, body: string) => Promise<void>;
+  quickCapture: {
+    save: (payload: QuickCapturePayload) => Promise<QuickCaptureResult>;
+    close: () => Promise<void>;
+    open: () => Promise<void>;
+  };
+  onNoteExternallyUpdated: (
+    cb: (payload: { relPath: string }) => void,
+  ) => () => void;
+  snippets: {
+    list: () => Promise<CssSnippetItem[]>;
+    toggle: (name: string, enabled: boolean) => Promise<CssSnippetItem[]>;
+    openFolder: () => Promise<void>;
+    onChanged: (cb: () => void) => () => void;
+  };
   openExternal: (url: string) => Promise<void>;
   gcal: {
     getStatus: () => Promise<GCalStatus>;

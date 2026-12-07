@@ -6,18 +6,24 @@ import {
   FilePlus2,
   FileText,
   FolderGit2,
+  Hash,
   LayoutTemplate,
   ListTree,
+  Maximize2,
   Moon,
   Network,
+  Palette,
+  PanelLeft,
   Search,
   Settings,
   Shapes,
   Sun,
+  Zap,
 } from 'lucide-react';
 import { exportNoteFile } from '../../lib/exportClient';
 import { stripKnownExtension } from '../../lib/vaultUrl';
 import { useSearchStore } from '../../store/useSearchStore';
+import { useTagStore } from '../../store/useTagStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
@@ -42,8 +48,12 @@ export function CommandPalette() {
   const openSettingsModal = useUiStore((s) => s.openSettingsModal);
   const openPrompt = useUiStore((s) => s.openPrompt);
   const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
+  const toggleSidebarCollapsed = useUiStore((s) => s.toggleSidebarCollapsed);
+  const toggleFocusMode = useUiStore((s) => s.toggleFocusMode);
   const showToast = useUiStore((s) => s.showToast);
   const openSearch = useSearchStore((s) => s.openSearch);
+  const vaultTags = useTagStore((s) => s.tags);
+  const openTagFilter = useTagStore((s) => s.openTagFilter);
 
   const flatFiles = useVaultStore((s) => s.flatFiles);
   const flatItems = useVaultStore((s) => s.flatItems);
@@ -142,12 +152,23 @@ export function CommandPalette() {
       {
         id: 'cmd-split',
         title: 'Toggle Split View',
-        subtitle: 'Buka / tutup panel ganda kiri-kanan (Ctrl+\\)',
+        subtitle: 'Buka / tutup panel ganda kiri-kanan (Ctrl+Shift+\\)',
         category: 'command',
         icon: <Columns2 className="h-4 w-4 text-[var(--text-secondary)]" />,
         run: () => {
           closeCommandPalette();
           toggleSplit();
+        },
+      },
+      {
+        id: 'cmd-toggle-sidebar',
+        title: 'Toggle Sidebar Kiri',
+        subtitle: 'Tampilkan atau sembunyikan sidebar kiri (Ctrl+\\)',
+        category: 'command',
+        icon: <PanelLeft className="h-4 w-4 text-[var(--accent)]" />,
+        run: () => {
+          closeCommandPalette();
+          toggleSidebarCollapsed();
         },
       },
       {
@@ -163,13 +184,46 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-toggle-outline',
-        title: 'Toggle Panel Outline',
-        subtitle: 'Tampilkan atau sembunyikan daftar isi heading kanan',
+        title: 'Toggle Panel Outline / Backlinks',
+        subtitle: 'Tampilkan atau sembunyikan panel kanan',
         category: 'command',
         icon: <ListTree className="h-4 w-4 text-[var(--accent)]" />,
         run: () => {
           closeCommandPalette();
           toggleRightPanel();
+        },
+      },
+      {
+        id: 'cmd-focus-mode',
+        title: 'Toggle Focus Mode',
+        subtitle: 'Sembunyikan sidebar & panel untuk menulis fokus (Ctrl+Shift+Z)',
+        category: 'command',
+        icon: <Maximize2 className="h-4 w-4 text-[var(--accent)]" />,
+        run: () => {
+          closeCommandPalette();
+          toggleFocusMode();
+        },
+      },
+      {
+        id: 'cmd-quick-capture',
+        title: 'Buka Quick Capture',
+        subtitle: 'Tangkap catatan cepat ke Daily Note atau Inbox (Ctrl+Shift+Space)',
+        category: 'command',
+        icon: <Zap className="h-4 w-4 text-amber-500" />,
+        run: async () => {
+          closeCommandPalette();
+          await window.nobsidian.quickCapture.open();
+        },
+      },
+      {
+        id: 'cmd-css-snippets',
+        title: 'Pengaturan — CSS Snippets',
+        subtitle: 'Kelola & aktifkan snippet CSS kustom di _snippets/',
+        category: 'command',
+        icon: <Palette className="h-4 w-4 text-violet-500" />,
+        run: () => {
+          closeCommandPalette();
+          openSettingsModal('snippets');
         },
       },
       {
@@ -283,6 +337,50 @@ export function CommandPalette() {
     ];
 
     const q = query.trim().toLowerCase();
+
+    if (q.startsWith('#')) {
+      const tagNeedle = q.slice(1);
+      const matchedTagItems: CommandItem[] = [];
+      for (const entry of vaultTags) {
+        if (!tagNeedle || entry.tag.includes(tagNeedle)) {
+          matchedTagItems.push({
+            id: `tag-${entry.tag}`,
+            title: `#${entry.tag}`,
+            subtitle: `Filter ${entry.count} catatan di Sidebar`,
+            category: 'command',
+            icon: <Hash className="h-4 w-4 text-[var(--accent)]" />,
+            run: () => {
+              closeCommandPalette();
+              openTagFilter(entry.tag);
+            },
+          });
+          for (const n of entry.notes) {
+            matchedTagItems.push({
+              id: `tag-note-${entry.tag}-${n.path}`,
+              title: n.title,
+              subtitle: `#${entry.tag} • ${n.path}`,
+              category: 'file',
+              fileNode: {
+                name: n.path.split('/').pop() || n.path,
+                path: n.path,
+                kind: 'note',
+              },
+              icon: <FileText className="h-4 w-4 text-sky-500" />,
+              run: (split = false) => {
+                closeCommandPalette();
+                if (split) {
+                  openInOppositePane(n.path, 'note');
+                } else {
+                  openFile(n.path, 'note');
+                }
+              },
+            });
+          }
+        }
+      }
+      return matchedTagItems;
+    }
+
     if (!q) {
       return [...commands, ...fileItems.slice(0, 12)];
     }
@@ -315,8 +413,12 @@ export function CommandPalette() {
     openSettingsModal,
     openGraphView,
     toggleSplit,
+    toggleSidebarCollapsed,
     toggleRightPanel,
+    toggleFocusMode,
     openSearch,
+    vaultTags,
+    openTagFilter,
     showToast,
     toggleTheme,
     selectVault,
@@ -362,14 +464,14 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[14vh] px-4 backdrop-blur-[1px]"
+      className="nobsidian-animate-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[14vh] px-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeCommandPalette();
       }}
     >
       <div
         onKeyDown={handleKeyDown}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
+        className="nobsidian-animate-pop w-full max-w-xl overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
           <Search className="h-4 w-4 text-[var(--text-muted)]" />

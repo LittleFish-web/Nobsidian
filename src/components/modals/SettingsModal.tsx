@@ -4,18 +4,30 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FolderOpen,
   Link2,
   LogOut,
+  Palette,
+  RefreshCw,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { useGCalStore } from '../../store/useGCalStore';
+import { useSnippetStore } from '../../store/useSnippetStore';
 import { useUiStore } from '../../store/useUiStore';
 
 export function SettingsModal() {
   const open = useUiStore((s) => s.settingsModalOpen);
+  const settingsTab = useUiStore((s) => s.settingsTab);
+  const setSettingsTab = useUiStore((s) => s.setSettingsTab);
   const closeSettingsModal = useUiStore((s) => s.closeSettingsModal);
   const showToast = useUiStore((s) => s.showToast);
+
+  const snippets = useSnippetStore((s) => s.snippets);
+  const snippetsLoading = useSnippetStore((s) => s.loading);
+  const loadSnippets = useSnippetStore((s) => s.loadSnippets);
+  const toggleSnippet = useSnippetStore((s) => s.toggleSnippet);
+  const openSnippetsFolder = useSnippetStore((s) => s.openSnippetsFolder);
 
   const status = useGCalStore((s) => s.status);
   const calendars = useGCalStore((s) => s.calendars);
@@ -34,13 +46,14 @@ export function SettingsModal() {
 
   useEffect(() => {
     if (!open) return;
+    void loadSnippets();
     void initStatus().then(() => {
       const latest = useGCalStore.getState().status;
       setClientId(latest.clientId || '');
       setClientSecret('');
       setSelectedCalendarId(latest.selectedCalendarId || 'primary');
     });
-  }, [open, initStatus]);
+  }, [open, initStatus, loadSnippets]);
 
   useEffect(() => {
     setClientId(status.clientId || '');
@@ -109,12 +122,12 @@ export function SettingsModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="nobsidian-animate-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeSettingsModal();
       }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl">
+      <div className="nobsidian-animate-pop w-full max-w-xl overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div>
@@ -135,14 +148,126 @@ export function SettingsModal() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--accent)] px-1 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <div className="flex gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5">
+          <button
+            type="button"
+            onClick={() => setSettingsTab('gcal')}
+            className={`flex items-center gap-2 border-b-2 px-1 py-2.5 text-xs font-semibold transition-colors ${
+              settingsTab === 'gcal'
+                ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
             <Calendar className="h-3.5 w-3.5 text-emerald-500" />
             <span>Google Calendar</span>
-          </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsTab('snippets')}
+            className={`flex items-center gap-2 border-b-2 px-1 py-2.5 text-xs font-semibold transition-colors ${
+              settingsTab === 'snippets'
+                ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Palette className="h-3.5 w-3.5 text-violet-500" />
+            <span>CSS Snippets</span>
+          </button>
         </div>
 
         {/* Content */}
+        {settingsTab === 'snippets' ? (
+          <div className="space-y-4 p-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2.5">
+              <div>
+                <div className="font-semibold text-[var(--text-primary)]">
+                  Custom CSS Snippets (<code>_snippets/</code>)
+                </div>
+                <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                  Taruh file <code>.css</code> di folder <code>_snippets/</code> di root
+                  Vault untuk mengubah font, warna, atau layout secara live.
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void loadSnippets()}
+                  disabled={snippetsLoading}
+                  className="inline-flex items-center gap-1.5 rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${snippetsLoading ? 'animate-spin' : ''}`}
+                  />
+                  <span>Muat Ulang</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void openSnippetsFolder().catch((err) => {
+                      showToast(
+                        err instanceof Error
+                          ? err.message
+                          : 'Gagal membuka folder _snippets.',
+                        'error',
+                      );
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-none bg-[var(--accent)] px-3 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>Buka Folder Snippets</span>
+                </button>
+              </div>
+            </div>
+
+            {snippets.length === 0 ? (
+              <div className="border border-dashed border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                Belum ada file <code>.css</code> di dalam folder <code>_snippets/</code>.
+                Klik <strong>Buka Folder Snippets</strong>, buat file misalnya{' '}
+                <code>custom.css</code>, lalu klik <strong>Muat Ulang</strong>.
+              </div>
+            ) : (
+              <div className="max-h-64 divide-y divide-[var(--border-subtle)] overflow-y-auto border border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+                {snippets.map((item) => (
+                  <div
+                    key={item.name}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-mono text-xs font-medium text-[var(--text-primary)]">
+                        {item.name}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)]">
+                        {item.enabled ? 'Aktif (disuntikkan live)' : 'Nonaktif'}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.enabled}
+                      onClick={() => void toggleSnippet(item.name, !item.enabled)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                        item.enabled
+                          ? 'border-[var(--accent)] bg-[var(--accent)]'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-secondary)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                          item.enabled ? 'translate-x-4' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="space-y-4 p-5 text-xs">
           {/* Status Banner */}
           <div
@@ -296,6 +421,7 @@ export function SettingsModal() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

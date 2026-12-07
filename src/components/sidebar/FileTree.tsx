@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import {
   clearActiveDrag,
   DRAG_MIME_FILE,
@@ -45,6 +45,7 @@ function FileTreeNode({
   const expandedFolders = useVaultStore((s) => s.expandedFolders);
   const toggleFolder = useVaultStore((s) => s.toggleFolder);
   const expandFolder = useVaultStore((s) => s.expandFolder);
+  const trashFileItem = useVaultStore((s) => s.trashFileItem);
 
   const activePane = useWorkspaceStore((s) => s.activePane);
   const panes = useWorkspaceStore((s) => s.panes);
@@ -52,8 +53,11 @@ function FileTreeNode({
   const openInOppositePane = useWorkspaceStore((s) => s.openInOppositePane);
 
   const openContextMenu = useUiStore((s) => s.openContextMenu);
+  const showToast = useUiStore((s) => s.showToast);
 
   const hoverExpandTimerRef = useRef<number | null>(null);
+  const middleDownRef = useRef(false);
+  const deletingRef = useRef(false);
 
   const isFolder = node.kind === 'folder';
   const isExpanded = Boolean(expandedFolders[node.path]);
@@ -105,6 +109,41 @@ function FileTreeNode({
     e.preventDefault();
     e.stopPropagation();
     openContextMenu({ x: e.clientX, y: e.clientY, node });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    middleDownRef.current = !isFolder;
+  };
+
+  const handleMouseLeave = () => {
+    middleDownRef.current = false;
+  };
+
+  const handleAuxClick = (e: React.MouseEvent) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const shouldTrash = middleDownRef.current && !isFolder && !deletingRef.current;
+    middleDownRef.current = false;
+    if (!shouldTrash) return;
+
+    deletingRef.current = true;
+    void trashFileItem(node.path)
+      .then(() => {
+        showToast(`Dipindahkan ke Recycle Bin: ${displayName}`, 'info');
+      })
+      .catch((err) => {
+        showToast(
+          err instanceof Error ? err.message : 'Gagal menghapus file.',
+          'error',
+        );
+      })
+      .finally(() => {
+        deletingRef.current = false;
+      });
   };
 
   const handleDragStart = (e: React.DragEvent) => {
@@ -209,6 +248,9 @@ function FileTreeNode({
         type="button"
         draggable
         onClick={handleClick}
+        onMouseDown={handleMouseDown}
+        onMouseLeave={handleMouseLeave}
+        onAuxClick={handleAuxClick}
         onContextMenu={handleContextMenu}
         onDragStart={handleDragStart}
         onDragEnd={onDragEndNode}
@@ -228,11 +270,11 @@ function FileTreeNode({
       >
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">
           {isFolder ? (
-            isExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            )
+            <ChevronRight
+              className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200 ${
+                isExpanded ? 'rotate-90' : ''
+              }`}
+            />
           ) : null}
         </span>
         <FileKindIcon
@@ -263,30 +305,36 @@ function FileTreeNode({
         </div>
       )}
 
-      {isFolder && isExpanded && node.children && (
-        <div>
-          {node.children.length === 0 ? (
-            <div
-              style={{ paddingLeft: `${(depth + 1) * 14 + 26}px` }}
-              className="py-1 text-xs italic text-[var(--text-muted)]"
-            >
-              Folder kosong
-            </div>
-          ) : (
-            node.children.map((child) => (
-              <FileTreeNode
-                key={child.path}
-                node={child}
-                depth={depth + 1}
-                draggingPath={draggingPath}
-                dropIndicator={dropIndicator}
-                onDragStartNode={onDragStartNode}
-                onDragEndNode={onDragEndNode}
-                onUpdateDropIndicator={onUpdateDropIndicator}
-                onDropOnNode={onDropOnNode}
-              />
-            ))
-          )}
+      {isFolder && node.children && (
+        <div
+          className="nobsidian-collapsible"
+          data-open={isExpanded ? 'true' : 'false'}
+          aria-hidden={!isExpanded}
+        >
+          <div className="nobsidian-collapsible-inner">
+            {node.children.length === 0 ? (
+              <div
+                style={{ paddingLeft: `${(depth + 1) * 14 + 26}px` }}
+                className="py-1 text-xs italic text-[var(--text-muted)]"
+              >
+                Folder kosong
+              </div>
+            ) : (
+              node.children.map((child) => (
+                <FileTreeNode
+                  key={child.path}
+                  node={child}
+                  depth={depth + 1}
+                  draggingPath={draggingPath}
+                  dropIndicator={dropIndicator}
+                  onDragStartNode={onDragStartNode}
+                  onDragEndNode={onDragEndNode}
+                  onUpdateDropIndicator={onUpdateDropIndicator}
+                  onDropOnNode={onDropOnNode}
+                />
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>

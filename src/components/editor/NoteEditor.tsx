@@ -19,6 +19,7 @@ import {
   extractWikilinksFromContent,
   parseNoteJson,
 } from '../../lib/noteUtils';
+import { extractTagsFromContent } from '../../lib/tagUtils';
 import { stripKnownExtension } from '../../lib/vaultUrl';
 import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
 import { type OutlineHeading, useOutlineStore } from '../../store/useOutlineStore';
@@ -45,6 +46,7 @@ import {
   setSearchHighlight,
 } from './SearchHighlightExtension';
 import { SlashCommand } from './SlashCommand';
+import { TagExtension } from './TagExtension';
 import { TrailingNode } from './TrailingNode';
 import { WikilinkNode } from './WikilinkNode';
 import { YouTubeEmbedNode } from './YouTubeEmbedNode';
@@ -79,7 +81,9 @@ function extractOutlineHeadings(ed: Editor | null): OutlineHeading[] {
 
 export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
   const refreshTree = useVaultStore((s) => s.refreshTree);
+  const externalUpdate = useVaultStore((s) => s.externalUpdate);
   const showToast = useUiStore((s) => s.showToast);
+  const focusMode = useUiStore((s) => s.focusMode);
   const activePane = useWorkspaceStore((s) => s.activePane);
   const isActivePane = activePane === paneId;
 
@@ -143,6 +147,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
       LocalPdfEmbedNode,
       TrailingNode,
       SearchHighlightExtension,
+      TagExtension,
     ],
     content: { type: 'doc', content: [{ type: 'paragraph' }] },
     editorProps: {
@@ -252,13 +257,16 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
     setSaveStatus('saving');
     const jsonContent = activeEditor.getJSON();
     const databases = extractDatabasesFromContent(jsonContent);
+    const extractedTags = extractTagsFromContent(jsonContent);
     const updatedDoc: NoteDocument = {
       ...baseDoc,
       meta: {
         ...baseDoc.meta,
         title: titleRef.current.trim() || stripKnownExtension(filePath),
+        tags: extractedTags,
         updatedAt: new Date().toISOString(),
       },
+      tags: extractedTags,
       links: extractWikilinksFromContent(jsonContent),
       ...(databases ? { databases } : { databases: undefined }),
       content: jsonContent,
@@ -273,6 +281,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
       dirtyRef.current = false;
       setDocState(updatedDoc);
       setSaveStatus('saved');
+      useVaultStore.getState().notifyNoteSaved();
     } catch (err) {
       setSaveStatus('dirty');
       showToast(
@@ -393,12 +402,15 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
 
     const jsonContent = activeEditor.getJSON();
     const databases = extractDatabasesFromContent(jsonContent);
+    const extractedTags = extractTagsFromContent(jsonContent);
     return {
       ...baseDoc,
       meta: {
         ...baseDoc.meta,
         title: titleRef.current.trim() || stripKnownExtension(filePath),
+        tags: extractedTags,
       },
+      tags: extractedTags,
       links: extractWikilinksFromContent(jsonContent),
       ...(databases ? { databases } : { databases: undefined }),
       content: jsonContent,
@@ -551,6 +563,43 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
     scheduleAutoSave();
   };
 
+  useEffect(() => {
+    if (!externalUpdate || externalUpdate.relPath !== filePath) return;
+    const ed = editorRef.current;
+    if (!ed || ed.isDestroyed) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const raw = await window.nobsidian.readFile(filePath);
+        if (cancelled || !editorRef.current || editorRef.current.isDestroyed) return;
+        const fallbackTitle = stripKnownExtension(
+          filePath.split('/').pop() || 'Tanpa Judul',
+        );
+        const parsed = parseNoteJson(raw, fallbackTitle);
+        docRef.current = parsed;
+        titleRef.current = parsed.meta.title;
+        setDocState(parsed);
+        setTitle(parsed.meta.title);
+
+        isHydratingRef.current = true;
+        editorRef.current.commands.setContent(parsed.content, false);
+        isHydratingRef.current = false;
+        dirtyRef.current = false;
+        setSaveStatus('saved');
+        useOutlineStore
+          .getState()
+          .setPaneHeadings(paneId, extractOutlineHeadings(editorRef.current));
+      } catch {
+        // Ignore transient external reload errors
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [externalUpdate, filePath, paneId]);
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
@@ -561,8 +610,15 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-[var(--bg-primary)]">
-      {/* Subtle status & export bar */}
-      <div className="relative z-20 flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 px-6 py-2 backdrop-blur-sm">
+      {/* Subtle status & export bar (smoothly collapses in Focus Mode) */}
+      <div
+        aria-hidden={focusMode}
+        className={`relative z-20 flex shrink-0 items-center justify-between bg-[var(--bg-primary)] px-6 transition-[max-height,opacity,padding,border-color] duration-200 ease-[var(--ease-zen)] ${
+          focusMode
+            ? 'pointer-events-none max-h-0 overflow-hidden border-b-0 py-0 opacity-0'
+            : 'max-h-14 border-b border-[var(--border-subtle)] py-2 opacity-100'
+        }`}
+      >
         <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
           <span>Ketik</span>
           <kbd className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono">/</kbd>
@@ -619,7 +675,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
             </button>
 
             {exportMenuOpen && (
-              <div className="absolute right-0 top-full z-40 mt-1 w-48 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1 shadow-xl">
+              <div className="nobsidian-animate-pop absolute right-0 top-full z-40 mt-1 w-48 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1 shadow-xl">
                 <button
                   type="button"
                   onClick={() => void handleExport('pdf')}

@@ -16,6 +16,7 @@
   --border-strong: #d8d8d4;
   --accent: #2383e2;
   --accent-soft: rgba(35, 131, 226, 0.12);
+  --ease-zen: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.dark {
@@ -422,4 +423,107 @@ html.dark .nobsidian-search-match-active {
 .nobsidian-search-node-active {
   outline: 2px solid rgba(249, 115, 22, 0.95);
   outline-offset: 2px;
+}
+
+/* Inline #tag chips in TipTap editor */
+.nobsidian-tag-chip {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  padding: 0 4px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.nobsidian-tag-chip:hover {
+  text-decoration: underline;
+}
+
+/* Electron frameless window drag regions (Quick Capture) */
+.nobsidian-drag-region {
+  -webkit-app-region: drag;
+}
+
+.nobsidian-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Zen-inspired snappy transitions */
+.nobsidian-panel-transition {
+  transition:
+    width 200ms var(--ease-zen),
+    opacity 180ms var(--ease-zen),
+    border-color 180ms var(--ease-zen);
+}
+
+.nobsidian-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms var(--ease-zen),
+    opacity 180ms var(--ease-zen);
+}
+
+.nobsidian-collapsible[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.nobsidian-collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@keyframes nobsi-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nobsi-pop-down {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nobsi-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nobsidian-animate-backdrop {
+  animation: nobsi-fade-in 150ms var(--ease-zen);
+}
+
+.nobsidian-animate-pop {
+  animation: nobsi-pop-down 150ms var(--ease-zen);
+}
+
+.nobsidian-animate-toast {
+  animation: nobsi-toast-in 160ms var(--ease-zen);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nobsidian-panel-transition,
+  .nobsidian-collapsible,
+  .nobsidian-animate-backdrop,
+  .nobsidian-animate-pop,
+  .nobsidian-animate-toast {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

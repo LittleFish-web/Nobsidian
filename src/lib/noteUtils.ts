@@ -5,6 +5,7 @@ import {
   NOTE_SCHEMA_VERSION,
   type NoteDocument,
 } from '../types/note';
+import { extractTagsFromContent, normalizeTagBody } from './tagUtils';
 
 export function normalizeDatabaseData(
   raw: Partial<DatabaseData> | undefined,
@@ -181,6 +182,18 @@ export function parseNoteJson(raw: string, fallbackTitle: string): NoteDocument 
         ? parsed.databases
         : undefined);
 
+    const mergedTags = Array.from(
+      new Set([
+        ...(Array.isArray(parsed.meta?.tags)
+          ? parsed.meta.tags.map((t) => normalizeTagBody(String(t))).filter(Boolean)
+          : []),
+        ...(Array.isArray(parsed.tags)
+          ? parsed.tags.map((t) => normalizeTagBody(String(t))).filter(Boolean)
+          : []),
+        ...extractTagsFromContent(content),
+      ]),
+    ).sort((a, b) => a.localeCompare(b));
+
     return {
       schemaVersion: NOTE_SCHEMA_VERSION,
       type: 'nobsidian-note',
@@ -189,10 +202,11 @@ export function parseNoteJson(raw: string, fallbackTitle: string): NoteDocument 
         title: parsed.meta?.title || fallbackTitle,
         createdAt: parsed.meta?.createdAt || now,
         updatedAt: parsed.meta?.updatedAt || now,
-        tags: Array.isArray(parsed.meta?.tags) ? parsed.meta.tags : [],
+        tags: mergedTags,
         aliases: Array.isArray(parsed.meta?.aliases) ? parsed.meta.aliases : undefined,
         properties: parsed.meta?.properties,
       },
+      tags: mergedTags,
       links: extractWikilinksFromContent(content),
       ...(databases ? { databases } : {}),
       content,

@@ -1,4 +1,6 @@
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron';
+import type { QuickCapturePayload } from '../../src/types/vault';
+import { getBacklinksForNote, getVaultTagIndex } from '../backlinkService';
 import { exportNoteToMarkdown, exportNoteToPdf } from '../exportService';
 import {
   connectGoogleCalendar,
@@ -12,7 +14,18 @@ import {
   saveGCalCredentials,
   updateGCalEvent,
 } from '../gcalService';
+import {
+  hideQuickCaptureWindow,
+  saveQuickCaptureEntry,
+  showQuickCaptureWindow,
+} from '../quickCapture';
 import { searchVaultNotes } from '../searchService';
+import {
+  listSnippets,
+  openSnippetsFolder,
+  toggleSnippet,
+  watchSnippetsFolder,
+} from '../snippetService';
 import {
   createVaultFolder,
   deleteVaultPath,
@@ -24,6 +37,7 @@ import {
   renameVaultPath,
   saveVaultAsset,
   setVaultPath,
+  trashVaultFile,
   writeVaultFile,
 } from './vaultService';
 
@@ -47,7 +61,9 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
     if (result.canceled || result.filePaths.length === 0) {
       return null;
     }
-    return setVaultPath(result.filePaths[0]);
+    const info = setVaultPath(result.filePaths[0]);
+    watchSnippetsFolder(getMainWindow);
+    return info;
   });
 
   ipcMain.handle('vault:readDirTree', async () => {
@@ -79,6 +95,10 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
 
   ipcMain.handle('vault:deletePath', async (_event, relPath: string) => {
     return deleteVaultPath(relPath);
+  });
+
+  ipcMain.handle('vault:trashFile', async (_event, relPath: string) => {
+    return trashVaultFile(relPath);
   });
 
   ipcMain.handle(
@@ -121,6 +141,55 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
     if (typeof targetPath === 'string' && targetPath.trim()) {
       shell.showItemInFolder(targetPath);
     }
+  });
+
+  ipcMain.handle('vault:getBacklinks', async (_event, relPath: string) => {
+    return getBacklinksForNote(relPath);
+  });
+
+  ipcMain.handle('vault:getTagIndex', async () => {
+    return getVaultTagIndex();
+  });
+
+  ipcMain.handle('app:notify', (_event, title: string, body: string) => {
+    if (Notification.isSupported()) {
+      new Notification({ title, body }).show();
+    }
+  });
+
+  ipcMain.handle(
+    'quickCapture:save',
+    async (_event, payload: QuickCapturePayload) => {
+      return saveQuickCaptureEntry(payload, getMainWindow);
+    },
+  );
+
+  ipcMain.handle('quickCapture:close', () => {
+    hideQuickCaptureWindow();
+  });
+
+  ipcMain.handle('quickCapture:open', () => {
+    showQuickCaptureWindow();
+  });
+
+  ipcMain.handle('snippets:list', async () => {
+    return listSnippets();
+  });
+
+  ipcMain.handle(
+    'snippets:toggle',
+    async (_event, name: string, enabled: boolean) => {
+      const updated = await toggleSnippet(name, enabled);
+      const win = getMainWindow();
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('snippets:changed');
+      }
+      return updated;
+    },
+  );
+
+  ipcMain.handle('snippets:openFolder', async () => {
+    await openSnippetsFolder(getMainWindow);
   });
 
   ipcMain.handle('app:openExternal', async (_event, url: string) => {

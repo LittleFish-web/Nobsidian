@@ -19,7 +19,7 @@ export interface VaultSearchResult {
   snippets: VaultSearchSnippet[];
 }
 
-const SKIP_DIRS = new Set(['node_modules', '.git']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '_snippets']);
 
 async function collectNoteFiles(
   rootAbs: string,

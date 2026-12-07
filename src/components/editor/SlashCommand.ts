@@ -9,6 +9,21 @@ import {
 
 export const SLASH_COMMAND_ITEMS: SlashCommandItem[] = [
   {
+    id: 'paragraph',
+    title: 'Teks Biasa',
+    description: 'Ubah ke paragraf teks biasa',
+    keywords: ['text', 'teks', 'biasa', 'normal', 'paragraf', 'paragraph', 'p'],
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .clearNodes()
+        .setParagraph()
+        .run();
+    },
+  },
+  {
     id: 'h1',
     title: 'Heading 1',
     description: 'Judul bagian besar',

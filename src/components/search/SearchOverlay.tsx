@@ -134,11 +134,11 @@ export function SearchOverlay() {
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeSearch();
       }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[12vh] backdrop-blur-[1px]"
+      className="nobsidian-animate-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[12vh]"
     >
       <div
         onKeyDown={handleKeyDown}
-        className="w-full max-w-2xl overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
+        className="nobsidian-animate-pop w-full max-w-2xl overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
         {/* Top bar with Mode Switcher + Input */}
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">

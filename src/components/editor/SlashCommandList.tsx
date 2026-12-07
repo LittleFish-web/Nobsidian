@@ -15,6 +15,7 @@ import {
   Quote,
   Sigma,
   Table2,
+  Type,
   Youtube,
 } from 'lucide-react';
 
@@ -28,6 +29,8 @@ export interface SlashCommandItem {
 
 function getSlashItemIcon(id: string) {
   switch (id) {
+    case 'paragraph':
+      return <Type className="h-3.5 w-3.5" />;
     case 'h1':
       return <Heading1 className="h-3.5 w-3.5" />;
     case 'h2':
@@ -104,7 +107,7 @@ export const SlashCommandList = forwardRef<SlashCommandListHandle, SlashCommandL
     }));
 
     return (
-      <div className="w-72 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 shadow-2xl">
+      <div className="nobsidian-animate-pop w-72 overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 shadow-2xl">
         <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           Blok & Embed
         </div>
