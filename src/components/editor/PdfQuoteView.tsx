@@ -2,8 +2,10 @@ import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { ExternalLink, FileText, Quote, Trash2 } from 'lucide-react';
 import { getBaseName } from '../../lib/vaultUrl';
 import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
+import { useTranslation } from '../../store/useLanguageStore';
 
 export function PdfQuoteView({ node, deleteNode }: NodeViewProps) {
+  const { t } = useTranslation();
   const filePath = String(node.attrs.filePath || '');
   const pageNumber = Number(node.attrs.pageNumber || 1);
   const quote = String(node.attrs.quote || '');
@@ -17,7 +19,7 @@ export function PdfQuoteView({ node, deleteNode }: NodeViewProps) {
           <div className="flex min-w-0 items-center gap-2 text-[var(--text-secondary)]">
             <FileText className="h-3.5 w-3.5 shrink-0 text-rose-500" />
             <span className="truncate font-medium text-[var(--text-primary)]">
-              {filePath ? getBaseName(filePath) : 'Kutipan PDF'}
+              {filePath ? getBaseName(filePath) : t('pdfQuote.fallback')}
             </span>
           </div>
 
@@ -26,17 +28,17 @@ export function PdfQuoteView({ node, deleteNode }: NodeViewProps) {
               <button
                 type="button"
                 onClick={() => jumpToPdfPage(filePath, pageNumber)}
-                title={`Buka ${filePath} di halaman ${pageNumber}`}
+                title={t('pdfQuote.openTooltip', { file: filePath, page: pageNumber })}
                 className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-2 py-0.5 text-[11px] font-medium text-rose-500 transition-colors hover:bg-rose-500/25"
               >
-                <span>Hal. {pageNumber}</span>
+                <span>{t('pdfQuote.pageShort', { page: pageNumber })}</span>
                 <ExternalLink className="h-3 w-3" />
               </button>
             )}
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Kutipan"
+              title={t('pdfQuote.deleteTooltip')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />

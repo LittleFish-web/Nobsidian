@@ -17,6 +17,7 @@ import {
   setActiveDrag,
 } from '../../lib/dragTypes';
 import { stripKnownExtension } from '../../lib/vaultUrl';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -35,6 +36,7 @@ interface PaneContainerProps {
 }
 
 export function PaneContainer({ paneId }: PaneContainerProps) {
+  const { t } = useTranslation();
   const view = useWorkspaceStore((s) => s.panes[paneId]);
   const activePane = useWorkspaceStore((s) => s.activePane);
   const splitEnabled = useWorkspaceStore((s) => s.splitEnabled);
@@ -102,7 +104,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
           draggable
           onDragStart={handleHeaderDragStart}
           onDragEnd={() => clearActiveDrag()}
-          title="Seret header ini untuk memindah atau menukar panel"
+          title={t('pane.dragHeaderTooltip')}
           className={`group/tab flex cursor-grab items-center gap-1.5 px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing ${titleColorClass}`}
         >
           <GripVertical className="h-3 w-3 text-[var(--text-muted)] opacity-0 transition-opacity group-hover/tab:opacity-100" />
@@ -123,7 +125,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
           draggable
           onDragStart={handleHeaderDragStart}
           onDragEnd={() => clearActiveDrag()}
-          title="Seret tab ini ke kiri/kanan untuk Split View atau tukar posisi"
+          title={t('pane.dragTabTooltip')}
           className="group/tab flex min-w-0 cursor-grab items-center gap-1.5 px-1.5 py-0.5 text-xs transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing"
         >
           <GripVertical className="h-3 w-3 shrink-0 text-[var(--text-muted)] opacity-0 transition-opacity group-hover/tab:opacity-100" />
@@ -147,7 +149,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
             : 'text-[var(--text-muted)]'
         }`}
       >
-        {paneId === 'left' ? 'Panel Utama' : 'Panel Sekunder'}
+        {paneId === 'left' ? t('pane.primaryPanel') : t('pane.secondaryPanel')}
       </span>
     );
   };
@@ -176,11 +178,10 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <div className="max-w-sm">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            {splitEnabled ? 'Panel Siap Digunakan' : 'Belum Ada Halaman Dibuka'}
+            {splitEnabled ? t('pane.readyTitle') : t('pane.emptyTitle')}
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-            Pilih atau seret file dari sidebar ke kiri/kanan area ini untuk membuka
-            Split View ala Zen Browser.
+            {t('pane.emptyHint')}
           </p>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
@@ -189,43 +190,43 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
               onClick={() =>
                 openPrompt({
                   mode: 'input',
-                  title: 'Buat Catatan Baru',
-                  placeholder: 'Judul catatan...',
-                  confirmLabel: 'Buat',
+                  title: t('context.newNoteTitle'),
+                  placeholder: t('context.noteTitlePlaceholder'),
+                  confirmLabel: t('common.create'),
                   onConfirm: async (val) => {
                     const p = await createNote(val);
                     openFile(p, 'note', paneId);
                   },
                 })
               }
-              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              className="flex items-center justify-center gap-2 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <FilePlus2 className="h-3.5 w-3.5 text-sky-500" />
-              <span>Catatan Baru</span>
+              <span>{t('pane.newNoteBtn')}</span>
             </button>
             <button
               type="button"
               onClick={() => void openOrCreateDailyNote(paneId)}
-              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              className="flex items-center justify-center gap-2 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <CalendarDays className="h-3.5 w-3.5 text-emerald-500" />
-              <span>Daily Note</span>
+              <span>{t('pane.dailyNoteBtn')}</span>
             </button>
             <button
               type="button"
               onClick={() => openGraphView(paneId)}
-              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              className="flex items-center justify-center gap-2 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <Network className="h-3.5 w-3.5 text-sky-500" />
-              <span>Graph View</span>
+              <span>{t('pane.graphViewBtn')}</span>
             </button>
             <button
               type="button"
               onClick={openCommandPalette}
-              className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              className="flex items-center justify-center gap-2 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <Search className="h-3.5 w-3.5 text-violet-500" />
-              <span>Cari (Ctrl+K)</span>
+              <span>{t('pane.searchBtn')}</span>
             </button>
           </div>
         </div>
@@ -259,8 +260,8 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 e.stopPropagation();
                 toggleSidebarCollapsed();
               }}
-              title="Buka Sidebar (Ctrl+\)"
-              aria-label="Buka Sidebar"
+              title={t('sidebar.expandTooltip')}
+              aria-label={t('sidebar.expandAria')}
               tabIndex={!focusMode && isSidebarCollapsed ? 0 : -1}
               className={`nobsidian-no-drag shrink-0 overflow-hidden rounded-none text-[var(--text-secondary)] transition-[width,opacity,transform,background-color,color] duration-200 ease-[var(--ease-zen)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-90 ${
                 !focusMode && isSidebarCollapsed
@@ -285,8 +286,8 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
               }}
               title={
                 splitEnabled
-                  ? 'Tutup Split View (Ctrl+Shift+\\)'
-                  : 'Buka Split View (Ctrl+Shift+\\)'
+                  ? t('pane.splitCloseTooltip')
+                  : t('pane.splitOpenTooltip')
               }
               className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
                 splitEnabled
@@ -295,7 +296,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
               }`}
             >
               <Columns2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Split</span>
+              <span className="hidden sm:inline">{t('common.splitShort')}</span>
             </button>
           )}
           {(!splitEnabled || paneId === 'right') && (
@@ -306,7 +307,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                   e.stopPropagation();
                   toggleFocusMode();
                 }}
-                title="Focus Mode (Ctrl+Shift+Z)"
+                title={t('pane.focusTooltip')}
                 className={`flex items-center gap-1 rounded-none px-1.5 py-1 text-xs transition-colors ${
                   focusMode
                     ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
@@ -323,8 +324,8 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 }}
                 title={
                   rightPanelOpen
-                    ? 'Tutup Panel Outline / Backlinks'
-                    : 'Buka Panel Outline / Backlinks'
+                    ? t('pane.panelCloseTooltip')
+                    : t('pane.panelOpenTooltip')
                 }
                 className={`flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors ${
                   rightPanelOpen
@@ -333,7 +334,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 }`}
               >
                 <ListTree className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Panel</span>
+                <span className="hidden md:inline">{t('pane.panelShort')}</span>
               </button>
             </>
           )}
@@ -344,7 +345,7 @@ export function PaneContainer({ paneId }: PaneContainerProps) {
                 e.stopPropagation();
                 closeSplitPane(paneId);
               }}
-              title="Tutup Panel Ini"
+              title={t('pane.closeThisPaneTooltip')}
               className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <X className="h-3.5 w-3.5" />

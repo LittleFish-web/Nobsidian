@@ -27,6 +27,11 @@ import {
   watchSnippetsFolder,
 } from '../snippetService';
 import {
+  type AppLanguage,
+  getAppLanguage,
+  setAppLanguage,
+} from './settingsStore';
+import {
   createVaultFolder,
   deleteVaultPath,
   getVaultInfo,
@@ -48,9 +53,13 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
 
   ipcMain.handle('vault:selectFolder', async () => {
     const win = getMainWindow();
+    const lang = getAppLanguage();
     const dialogOptions: Electron.OpenDialogOptions = {
-      title: 'Pilih Folder Vault Nobsidian',
-      buttonLabel: 'Pilih Vault',
+      title:
+        lang === 'en'
+          ? 'Choose Nobsidian Vault Folder'
+          : 'Pilih Folder Vault Nobsidian',
+      buttonLabel: lang === 'en' ? 'Select Vault' : 'Pilih Vault',
       properties: ['openDirectory', 'createDirectory'],
     };
 
@@ -155,6 +164,20 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
     if (Notification.isSupported()) {
       new Notification({ title, body }).show();
     }
+  });
+
+  ipcMain.handle('app:getLanguage', () => {
+    return getAppLanguage();
+  });
+
+  ipcMain.handle('app:setLanguage', (_event, lang: AppLanguage) => {
+    const saved = setAppLanguage(lang);
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send('app:languageChanged', saved);
+      }
+    }
+    return saved;
   });
 
   ipcMain.handle(

@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { getBaseName, toVaultUrl } from '../../lib/vaultUrl';
+import { useTranslation } from '../../store/useLanguageStore';
 
 interface ImageViewerProps {
   filePath: string;
 }
 
 export function ImageViewer({ filePath }: ImageViewerProps) {
+  const { t } = useTranslation();
   const [scale, setScale] = useState(1);
   const [fitMode, setFitMode] = useState(true);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -87,7 +89,7 @@ export function ImageViewer({ filePath }: ImageViewerProps) {
           <button
             type="button"
             onClick={zoomOut}
-            title="Zoom Out"
+            title={t('image.zoomOutTooltip')}
             className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <ZoomOut className="h-4 w-4" />
@@ -98,7 +100,7 @@ export function ImageViewer({ filePath }: ImageViewerProps) {
           <button
             type="button"
             onClick={zoomIn}
-            title="Zoom In"
+            title={t('image.zoomInTooltip')}
             className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <ZoomIn className="h-4 w-4" />
@@ -106,7 +108,7 @@ export function ImageViewer({ filePath }: ImageViewerProps) {
           <button
             type="button"
             onClick={setFitScreen}
-            title="Fit to Screen"
+            title={t('image.fitScreenTooltip')}
             className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <Maximize2 className="h-4 w-4" />
@@ -114,11 +116,11 @@ export function ImageViewer({ filePath }: ImageViewerProps) {
           <button
             type="button"
             onClick={resetZoom}
-            title="Reset 100%"
+            title={t('image.resetZoomTooltip')}
             className="flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
+            <span>{t('common.reset')}</span>
           </button>
         </div>
       </div>

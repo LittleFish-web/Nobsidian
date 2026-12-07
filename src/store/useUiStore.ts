@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { FileNode } from '../types/vault';
 
 export type RightPanelTab = 'outline' | 'backlinks';
-export type SettingsTab = 'gcal' | 'snippets';
+export type SettingsTab = 'general' | 'gcal' | 'snippets';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'nobsidian-sidebar-collapsed';
 
@@ -110,7 +110,7 @@ export const useUiStore = create<UiState>((set) => ({
   templateModalOpen: false,
   templateTargetDir: '',
   settingsModalOpen: false,
-  settingsTab: 'gcal',
+  settingsTab: 'general',
   promptModal: null,
   contextMenu: null,
   toast: null,
@@ -130,7 +130,7 @@ export const useUiStore = create<UiState>((set) => ({
     set({ templateModalOpen: true, templateTargetDir: targetDir, contextMenu: null }),
   closeTemplateModal: () => set({ templateModalOpen: false }),
 
-  openSettingsModal: (tab = 'gcal') =>
+  openSettingsModal: (tab = 'general') =>
     set({ settingsModalOpen: true, settingsTab: tab, contextMenu: null }),
   closeSettingsModal: () => set({ settingsModalOpen: false }),
   setSettingsTab: (tab) => set({ settingsTab: tab }),

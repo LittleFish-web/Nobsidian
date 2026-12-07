@@ -1,3 +1,4 @@
+import { tGlobal } from '../store/useLanguageStore';
 import { useOutlineStore } from '../store/useOutlineStore';
 import { useUiStore } from '../store/useUiStore';
 import type { NoteDocument } from '../types/note';
@@ -25,10 +26,10 @@ export async function exportNoteFile(
 
     const fileName = result.filePath.split(/[\\/]/).pop() || result.filePath;
     showToast(
-      `Berhasil diekspor ke ${fileName}`,
+      tGlobal('export.success', { name: fileName }),
       'success',
       {
-        label: 'Buka Folder',
+        label: tGlobal('common.openFolder'),
         onClick: () => {
           void window.nobsidian.showItemInFolder(result.filePath);
         },
@@ -37,7 +38,7 @@ export async function exportNoteFile(
     return true;
   } catch (err) {
     showToast(
-      err instanceof Error ? err.message : 'Gagal mengekspor catatan.',
+      err instanceof Error ? err.message : tGlobal('export.failed'),
       'error',
     );
     return false;

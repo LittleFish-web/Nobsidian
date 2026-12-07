@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { GripVertical } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 
 interface BlockInfo {
   index: number;
@@ -50,6 +51,7 @@ function collectTopLevelBlocks(editor: Editor): BlockInfo[] {
 }
 
 export function BlockDragHandle({ editor, containerRef }: BlockDragHandleProps) {
+  const { t } = useTranslation();
   const [hovered, setHovered] = useState<HoveredBlock | null>(null);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [dropLine, setDropLine] = useState<DropLineState | null>(null);
@@ -210,7 +212,7 @@ export function BlockDragHandle({ editor, containerRef }: BlockDragHandleProps) 
         <button
           type="button"
           onPointerDown={handlePointerDown}
-          title="Seret untuk memindahkan blok"
+          title={t('drag.moveTooltip')}
           style={{
             top: Math.max(0, hovered.top + Math.min(4, hovered.height * 0.15)),
           }}
@@ -236,10 +238,10 @@ export function BlockDragHandle({ editor, containerRef }: BlockDragHandleProps) 
             left: ghostPos.x + 14,
             top: ghostPos.y - 12,
           }}
-          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-lg border border-[var(--accent)]/50 bg-[var(--bg-elevated)]/90 px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] shadow-lg backdrop-blur-sm"
+          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-none border border-[var(--accent)]/50 bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] shadow-lg"
         >
           <GripVertical className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Pindahkan blok</span>
+          <span>{t('drag.movingLabel')}</span>
         </div>
       )}
     </>

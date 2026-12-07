@@ -10,6 +10,7 @@ import {
   setActiveDrag,
 } from '../../lib/dragTypes';
 import { stripKnownExtension } from '../../lib/vaultUrl';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useUiStore } from '../../store/useUiStore';
 import { type DropNodePosition, useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -42,6 +43,7 @@ function FileTreeNode({
   onUpdateDropIndicator,
   onDropOnNode,
 }: FileTreeNodeProps) {
+  const { t } = useTranslation();
   const expandedFolders = useVaultStore((s) => s.expandedFolders);
   const toggleFolder = useVaultStore((s) => s.toggleFolder);
   const expandFolder = useVaultStore((s) => s.expandFolder);
@@ -133,11 +135,11 @@ function FileTreeNode({
     deletingRef.current = true;
     void trashFileItem(node.path)
       .then(() => {
-        showToast(`Dipindahkan ke Recycle Bin: ${displayName}`, 'info');
+        showToast(t('fileTree.movedToTrash', { name: displayName }), 'info');
       })
       .catch((err) => {
         showToast(
-          err instanceof Error ? err.message : 'Gagal menghapus file.',
+          err instanceof Error ? err.message : t('fileTree.trashError'),
           'error',
         );
       })
@@ -317,7 +319,7 @@ function FileTreeNode({
                 style={{ paddingLeft: `${(depth + 1) * 14 + 26}px` }}
                 className="py-1 text-xs italic text-[var(--text-muted)]"
               >
-                Folder kosong
+                {t('fileTree.emptyFolder')}
               </div>
             ) : (
               node.children.map((child) => (
@@ -342,6 +344,7 @@ function FileTreeNode({
 }
 
 export function FileTree() {
+  const { t } = useTranslation();
   const tree = useVaultStore((s) => s.tree);
   const reorderOrMoveNode = useVaultStore((s) => s.reorderOrMoveNode);
   const openContextMenu = useUiStore((s) => s.openContextMenu);
@@ -385,7 +388,7 @@ export function FileTree() {
     if (!dragged) return;
     void reorderOrMoveNode(dragged.path, targetPath, position).catch((err) => {
       showToast(
-        err instanceof Error ? err.message : 'Gagal memindahkan item.',
+        err instanceof Error ? err.message : t('fileTree.moveError'),
         'error',
       );
     });
@@ -408,7 +411,7 @@ export function FileTree() {
     if (!dragged) return;
     void reorderOrMoveNode(dragged.path, null, 'inside').catch((err) => {
       showToast(
-        err instanceof Error ? err.message : 'Gagal memindahkan item ke root.',
+        err instanceof Error ? err.message : t('fileTree.moveRootError'),
         'error',
       );
     });
@@ -427,8 +430,7 @@ export function FileTree() {
     >
       {tree.length === 0 ? (
         <div className="px-3 py-6 text-center text-xs text-[var(--text-muted)]">
-          Vault masih kosong. Klik kanan atau gunakan tombol + untuk membuat catatan
-          pertama.
+          {t('fileTree.emptyVault')}
         </div>
       ) : (
         <div className="space-y-0.5">

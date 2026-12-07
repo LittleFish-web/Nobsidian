@@ -6,7 +6,9 @@ import {
   FilePlus2,
   FileText,
   FolderGit2,
+  Globe,
   Hash,
+  Languages,
   LayoutTemplate,
   ListTree,
   Maximize2,
@@ -22,6 +24,7 @@ import {
 } from 'lucide-react';
 import { exportNoteFile } from '../../lib/exportClient';
 import { stripKnownExtension } from '../../lib/vaultUrl';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import { useTagStore } from '../../store/useTagStore';
 import { useThemeStore } from '../../store/useThemeStore';
@@ -35,6 +38,7 @@ interface CommandItem {
   id: string;
   title: string;
   subtitle?: string;
+  searchTerms?: string;
   category: 'command' | 'file';
   fileNode?: FileNode;
   icon: React.ReactNode;
@@ -42,6 +46,7 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
+  const { t, lang, toggleLanguage } = useTranslation();
   const open = useUiStore((s) => s.commandPaletteOpen);
   const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
   const openTemplateModal = useUiStore((s) => s.openTemplateModal);
@@ -78,17 +83,18 @@ export function CommandPalette() {
     const commands: CommandItem[] = [
       {
         id: 'cmd-new-note',
-        title: 'Buat Catatan Baru',
-        subtitle: 'Buat file .note.json baru di Vault',
+        title: t('cmd.newNoteTitle'),
+        subtitle: t('cmd.newNoteSub'),
+        searchTerms: 'buat catatan baru create new note',
         category: 'command',
         icon: <FilePlus2 className="h-4 w-4 text-sky-500" />,
         run: () => {
           closeCommandPalette();
           openPrompt({
             mode: 'input',
-            title: 'Buat Catatan Baru',
-            placeholder: 'Judul catatan...',
-            confirmLabel: 'Buat',
+            title: t('context.newNoteTitle'),
+            placeholder: t('context.noteTitlePlaceholder'),
+            confirmLabel: t('common.create'),
             onConfirm: async (val) => {
               const p = await createNote(val);
               openFile(p, 'note');
@@ -98,17 +104,18 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-new-canvas',
-        title: 'Buat Canvas Baru',
-        subtitle: 'Buat papan tulis Excalidraw (.canvas.json)',
+        title: t('cmd.newCanvasTitle'),
+        subtitle: t('cmd.newCanvasSub'),
+        searchTerms: 'buat canvas baru excalidraw whiteboard create new',
         category: 'command',
         icon: <Shapes className="h-4 w-4 text-violet-500" />,
         run: () => {
           closeCommandPalette();
           openPrompt({
             mode: 'input',
-            title: 'Buat Canvas Baru',
-            placeholder: 'Nama canvas...',
-            confirmLabel: 'Buat Canvas',
+            title: t('context.newCanvasTitle'),
+            placeholder: t('context.canvasPlaceholder'),
+            confirmLabel: t('context.createCanvasBtn'),
             onConfirm: async (val) => {
               const p = await createCanvas(val);
               openFile(p, 'canvas');
@@ -118,8 +125,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-daily-note',
-        title: 'Buka Daily Note Hari Ini',
-        subtitle: 'Daily Notes/YYYY-MM-DD.note.json',
+        title: t('cmd.dailyNoteTitle'),
+        subtitle: t('cmd.dailyNoteSub'),
+        searchTerms: 'buka daily note hari ini today',
         category: 'command',
         icon: <CalendarDays className="h-4 w-4 text-emerald-500" />,
         run: async () => {
@@ -129,8 +137,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-template',
-        title: 'Buat Halaman dari Template',
-        subtitle: 'Pilih template dari folder _templates/',
+        title: t('cmd.templateTitle'),
+        subtitle: t('cmd.templateSub'),
+        searchTerms: 'buat halaman template create page from',
         category: 'command',
         icon: <LayoutTemplate className="h-4 w-4 text-violet-500" />,
         run: () => {
@@ -140,8 +149,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-graph',
-        title: 'Buka Graph View',
-        subtitle: 'Visualisasi hubungan folder & wikilink',
+        title: t('cmd.graphTitle'),
+        subtitle: t('cmd.graphSub'),
+        searchTerms: 'buka graph view open graf wikilink',
         category: 'command',
         icon: <Network className="h-4 w-4 text-sky-500" />,
         run: () => {
@@ -151,8 +161,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-split',
-        title: 'Toggle Split View',
-        subtitle: 'Buka / tutup panel ganda kiri-kanan (Ctrl+Shift+\\)',
+        title: t('cmd.splitTitle'),
+        subtitle: t('cmd.splitSub'),
+        searchTerms: 'toggle split view panel ganda',
         category: 'command',
         icon: <Columns2 className="h-4 w-4 text-[var(--text-secondary)]" />,
         run: () => {
@@ -162,8 +173,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-toggle-sidebar',
-        title: 'Toggle Sidebar Kiri',
-        subtitle: 'Tampilkan atau sembunyikan sidebar kiri (Ctrl+\\)',
+        title: t('cmd.sidebarTitle'),
+        subtitle: t('cmd.sidebarSub'),
+        searchTerms: 'toggle sidebar kiri left collapse minimize',
         category: 'command',
         icon: <PanelLeft className="h-4 w-4 text-[var(--accent)]" />,
         run: () => {
@@ -173,8 +185,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-search-vault',
-        title: 'Cari di Semua Vault (Full-Text Search)',
-        subtitle: 'Pindai isi seluruh catatan termasuk tabel & rumus (Ctrl+F)',
+        title: t('cmd.searchVaultTitle'),
+        subtitle: t('cmd.searchVaultSub'),
+        searchTerms: 'cari semua vault search all full-text',
         category: 'command',
         icon: <Search className="h-4 w-4 text-[var(--accent)]" />,
         run: () => {
@@ -184,8 +197,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-toggle-outline',
-        title: 'Toggle Panel Outline / Backlinks',
-        subtitle: 'Tampilkan atau sembunyikan panel kanan',
+        title: t('cmd.outlineTitle'),
+        subtitle: t('cmd.outlineSub'),
+        searchTerms: 'toggle panel outline backlinks kanan right',
         category: 'command',
         icon: <ListTree className="h-4 w-4 text-[var(--accent)]" />,
         run: () => {
@@ -195,8 +209,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-focus-mode',
-        title: 'Toggle Focus Mode',
-        subtitle: 'Sembunyikan sidebar & panel untuk menulis fokus (Ctrl+Shift+Z)',
+        title: t('cmd.focusTitle'),
+        subtitle: t('cmd.focusSub'),
+        searchTerms: 'toggle focus mode zen menulis',
         category: 'command',
         icon: <Maximize2 className="h-4 w-4 text-[var(--accent)]" />,
         run: () => {
@@ -206,8 +221,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-quick-capture',
-        title: 'Buka Quick Capture',
-        subtitle: 'Tangkap catatan cepat ke Daily Note atau Inbox (Ctrl+Shift+Space)',
+        title: t('cmd.quickCaptureTitle'),
+        subtitle: t('cmd.quickCaptureSub'),
+        searchTerms: 'buka quick capture inbox daily note',
         category: 'command',
         icon: <Zap className="h-4 w-4 text-amber-500" />,
         run: async () => {
@@ -216,9 +232,40 @@ export function CommandPalette() {
         },
       },
       {
+        id: 'cmd-toggle-language',
+        title: t('cmd.toggleLangTitle'),
+        subtitle: t('cmd.toggleLangSub'),
+        searchTerms: 'ganti bahasa switch language indonesia english id en',
+        category: 'command',
+        icon: <Languages className="h-4 w-4 text-sky-500" />,
+        run: () => {
+          const next = toggleLanguage();
+          closeCommandPalette();
+          showToast(
+            next === 'en'
+              ? 'Language switched to English.'
+              : 'Bahasa diubah ke Bahasa Indonesia.',
+            'info',
+          );
+        },
+      },
+      {
+        id: 'cmd-settings-general',
+        title: t('cmd.settingsTitle'),
+        subtitle: t('cmd.settingsSub'),
+        searchTerms: 'pengaturan umum general settings bahasa language versi version',
+        category: 'command',
+        icon: <Globe className="h-4 w-4 text-sky-500" />,
+        run: () => {
+          closeCommandPalette();
+          openSettingsModal('general');
+        },
+      },
+      {
         id: 'cmd-css-snippets',
-        title: 'Pengaturan — CSS Snippets',
-        subtitle: 'Kelola & aktifkan snippet CSS kustom di _snippets/',
+        title: t('cmd.snippetsTitle'),
+        subtitle: t('cmd.snippetsSub'),
+        searchTerms: 'pengaturan settings css snippets _snippets',
         category: 'command',
         icon: <Palette className="h-4 w-4 text-violet-500" />,
         run: () => {
@@ -228,8 +275,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-export-pdf',
-        title: 'Export Catatan ke PDF (.pdf)',
-        subtitle: 'Cetak catatan aktif ke dokumen PDF ukuran A4',
+        title: t('cmd.exportPdfTitle'),
+        subtitle: t('cmd.exportPdfSub'),
+        searchTerms: 'export catatan note pdf cetak print',
         category: 'command',
         icon: <FileText className="h-4 w-4 text-rose-500" />,
         run: () => {
@@ -239,14 +287,15 @@ export function CommandPalette() {
           if (activeView.type === 'file' && activeView.kind === 'note') {
             void exportNoteFile('pdf', activeView.path);
           } else {
-            showToast('Buka catatan (.note.json) terlebih dahulu untuk export.', 'info');
+            showToast(t('cmd.exportNeedNote'), 'info');
           }
         },
       },
       {
         id: 'cmd-export-md',
-        title: 'Export Catatan ke Markdown (.md)',
-        subtitle: 'Simpan catatan aktif sebagai file Markdown standar',
+        title: t('cmd.exportMdTitle'),
+        subtitle: t('cmd.exportMdSub'),
+        searchTerms: 'export catatan note markdown md',
         category: 'command',
         icon: <FileCode2 className="h-4 w-4 text-sky-500" />,
         run: () => {
@@ -256,14 +305,16 @@ export function CommandPalette() {
           if (activeView.type === 'file' && activeView.kind === 'note') {
             void exportNoteFile('md', activeView.path);
           } else {
-            showToast('Buka catatan (.note.json) terlebih dahulu untuk export.', 'info');
+            showToast(t('cmd.exportNeedNote'), 'info');
           }
         },
       },
       {
         id: 'cmd-theme',
-        title: theme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode',
-        subtitle: 'Ubah tema tampilan aplikasi',
+        title:
+          theme === 'dark' ? t('cmd.switchToLight') : t('cmd.switchToDark'),
+        subtitle: t('cmd.themeSub'),
+        searchTerms: 'ganti tema theme light dark mode',
         category: 'command',
         icon:
           theme === 'dark' ? (
@@ -278,8 +329,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-settings',
-        title: 'Pengaturan — Google Calendar',
-        subtitle: 'Atur OAuth Client ID, Secret & koneksi Google Calendar',
+        title: t('cmd.gcalTitle'),
+        subtitle: t('cmd.gcalSub'),
+        searchTerms: 'pengaturan settings google calendar oauth sync',
         category: 'command',
         icon: <Settings className="h-4 w-4 text-emerald-500" />,
         run: () => {
@@ -289,8 +341,9 @@ export function CommandPalette() {
       },
       {
         id: 'cmd-vault',
-        title: 'Ganti Folder Vault',
-        subtitle: 'Pilih direktori lokal lain sebagai Vault',
+        title: t('cmd.changeVaultTitle'),
+        subtitle: t('cmd.changeVaultSub'),
+        searchTerms: 'ganti folder vault switch directory',
         category: 'command',
         icon: <FolderGit2 className="h-4 w-4 text-amber-500" />,
         run: async () => {
@@ -346,7 +399,7 @@ export function CommandPalette() {
           matchedTagItems.push({
             id: `tag-${entry.tag}`,
             title: `#${entry.tag}`,
-            subtitle: `Filter ${entry.count} catatan di Sidebar`,
+            subtitle: t('cmd.filterTagSub', { count: entry.count }),
             category: 'command',
             icon: <Hash className="h-4 w-4 text-[var(--accent)]" />,
             run: () => {
@@ -388,7 +441,8 @@ export function CommandPalette() {
     const filteredCommands = commands.filter(
       (c) =>
         c.title.toLowerCase().includes(q) ||
-        (c.subtitle && c.subtitle.toLowerCase().includes(q)),
+        (c.subtitle && c.subtitle.toLowerCase().includes(q)) ||
+        (c.searchTerms && c.searchTerms.includes(q)),
     );
     const filteredFiles = fileItems.filter(
       (f) =>
@@ -399,6 +453,7 @@ export function CommandPalette() {
     return [...filteredFiles, ...filteredCommands];
   }, [
     query,
+    lang,
     flatFiles,
     flatItems,
     theme,
@@ -421,6 +476,7 @@ export function CommandPalette() {
     openTagFilter,
     showToast,
     toggleTheme,
+    toggleLanguage,
     selectVault,
     expandFolder,
   ]);
@@ -480,7 +536,7 @@ export function CommandPalette() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari file, folder, atau ketik perintah..."
+            placeholder={t('cmd.searchPlaceholder')}
             className="flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
           />
           <kbd className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
@@ -491,7 +547,7 @@ export function CommandPalette() {
         <div className="max-h-80 overflow-y-auto p-1.5">
           {items.length === 0 ? (
             <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-              Tidak ada hasil yang cocok.
+              {t('cmd.noResults')}
             </div>
           ) : (
             items.map((item, idx) => {
@@ -521,7 +577,7 @@ export function CommandPalette() {
                   {item.fileNode && item.fileNode.kind !== 'folder' && (
                     <button
                       type="button"
-                      title="Buka di Split View (Shift+Enter)"
+                      title={t('search.splitTooltip')}
                       onClick={(e) => {
                         e.stopPropagation();
                         void item.run(true);
@@ -538,8 +594,8 @@ export function CommandPalette() {
         </div>
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-1.5 text-[11px] text-[var(--text-muted)]">
-          <span>Enter untuk buka • Shift+Enter untuk buka di Split View</span>
-          <span>↑↓ navigasi</span>
+          <span>{t('cmd.footerLeft')}</span>
+          <span>{t('cmd.footerRight')}</span>
         </div>
       </div>
     </div>

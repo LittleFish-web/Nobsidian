@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   FolderOpen,
+  Globe,
   Link2,
   LogOut,
   Palette,
@@ -13,10 +14,12 @@ import {
   X,
 } from 'lucide-react';
 import { useGCalStore } from '../../store/useGCalStore';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useSnippetStore } from '../../store/useSnippetStore';
 import { useUiStore } from '../../store/useUiStore';
 
 export function SettingsModal() {
+  const { t, lang, setLanguage } = useTranslation();
   const open = useUiStore((s) => s.settingsModalOpen);
   const settingsTab = useUiStore((s) => s.settingsTab);
   const setSettingsTab = useUiStore((s) => s.setSettingsTab);
@@ -72,10 +75,10 @@ export function SettingsModal() {
         selectedCalendarId,
       });
       setClientSecret('');
-      showToast('Kredensial Google Calendar disimpan aman.', 'success');
+      showToast(t('settings.gcalSavedToast'), 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyimpan kredensial.',
+        err instanceof Error ? err.message : t('settings.gcalSaveError'),
         'error',
       );
     } finally {
@@ -95,12 +98,14 @@ export function SettingsModal() {
       }
       const next = await connect();
       showToast(
-        `Terhubung ke Google Calendar${next.email ? ` (${next.email})` : ''}.`,
+        t('settings.gcalConnectedToast', {
+          email: next.email ? ` (${next.email})` : '',
+        }),
         'success',
       );
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menghubungkan Google Calendar.',
+        err instanceof Error ? err.message : t('settings.gcalConnectError'),
         'error',
       );
     }
@@ -108,7 +113,7 @@ export function SettingsModal() {
 
   const handleDisconnect = async () => {
     await disconnect();
-    showToast('Koneksi Google Calendar diputuskan.', 'info');
+    showToast(t('settings.gcalDisconnectedToast'), 'info');
   };
 
   const handleCalendarChange = async (calId: string) => {
@@ -117,7 +122,7 @@ export function SettingsModal() {
       clientId: clientId || status.clientId,
       selectedCalendarId: calId,
     });
-    showToast('Kalender aktif diperbarui.', 'success');
+    showToast(t('settings.gcalCalendarUpdatedToast'), 'success');
   };
 
   return (
@@ -132,16 +137,17 @@ export function SettingsModal() {
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Pengaturan Nobsidian
+              {t('settings.title')}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Konfigurasi integrasi lokal & layanan eksternal
+              {t('settings.subtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={closeSettingsModal}
-            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            aria-label={t('common.close')}
+            className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -149,6 +155,19 @@ export function SettingsModal() {
 
         {/* Tab bar */}
         <div className="flex gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5">
+          <button
+            type="button"
+            onClick={() => setSettingsTab('general')}
+            className={`flex items-center gap-2 border-b-2 px-1 py-2.5 text-xs font-semibold transition-colors ${
+              settingsTab === 'general'
+                ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Globe className="h-3.5 w-3.5 text-sky-500" />
+            <span>{t('settings.tabGeneral')}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setSettingsTab('gcal')}
@@ -159,7 +178,7 @@ export function SettingsModal() {
             }`}
           >
             <Calendar className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Google Calendar</span>
+            <span>{t('settings.tabGCal')}</span>
           </button>
 
           <button
@@ -172,21 +191,72 @@ export function SettingsModal() {
             }`}
           >
             <Palette className="h-3.5 w-3.5 text-violet-500" />
-            <span>CSS Snippets</span>
+            <span>{t('settings.tabSnippets')}</span>
           </button>
         </div>
 
         {/* Content */}
-        {settingsTab === 'snippets' ? (
+        {settingsTab === 'general' ? (
+          <div className="space-y-4 p-5 text-xs">
+            <div className="border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4">
+              <div className="font-semibold text-[var(--text-primary)]">
+                {t('settings.langTitle')}
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                {t('settings.langDesc')}
+              </p>
+
+              <div className="mt-3 grid grid-cols-2 border border-[var(--border-strong)] bg-[var(--bg-primary)]">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('id')}
+                  aria-pressed={lang === 'id'}
+                  className={`rounded-none px-3 py-2 text-xs font-semibold transition-colors ${
+                    lang === 'id'
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {t('settings.langId')} (ID)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  aria-pressed={lang === 'en'}
+                  className={`rounded-none border-l border-[var(--border-strong)] px-3 py-2 text-xs font-semibold transition-colors ${
+                    lang === 'en'
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {t('settings.langEn')} (EN)
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3">
+              <div>
+                <div className="font-semibold text-[var(--text-primary)]">
+                  {t('settings.appInfoTitle')}
+                </div>
+                <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                  {t('settings.appInfoDesc')}
+                </div>
+              </div>
+              <span className="rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                Nobsidian v1.1.0
+              </span>
+            </div>
+          </div>
+        ) : settingsTab === 'snippets' ? (
           <div className="space-y-4 p-5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2.5">
               <div>
                 <div className="font-semibold text-[var(--text-primary)]">
-                  Custom CSS Snippets (<code>_snippets/</code>)
+                  {t('settings.snippetsTitle')}
                 </div>
                 <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                  Taruh file <code>.css</code> di folder <code>_snippets/</code> di root
-                  Vault untuk mengubah font, warna, atau layout secara live.
+                  {t('settings.snippetsDesc')}
                 </div>
               </div>
 
@@ -200,7 +270,7 @@ export function SettingsModal() {
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${snippetsLoading ? 'animate-spin' : ''}`}
                   />
-                  <span>Muat Ulang</span>
+                  <span>{t('common.refresh')}</span>
                 </button>
 
                 <button
@@ -210,7 +280,7 @@ export function SettingsModal() {
                       showToast(
                         err instanceof Error
                           ? err.message
-                          : 'Gagal membuka folder _snippets.',
+                          : t('settings.openSnippetsError'),
                         'error',
                       );
                     })
@@ -218,16 +288,14 @@ export function SettingsModal() {
                   className="inline-flex items-center gap-1.5 rounded-none bg-[var(--accent)] px-3 py-1 text-[11px] font-medium text-white hover:opacity-90"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
-                  <span>Buka Folder Snippets</span>
+                  <span>{t('settings.openSnippetsFolder')}</span>
                 </button>
               </div>
             </div>
 
             {snippets.length === 0 ? (
               <div className="border border-dashed border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-8 text-center text-xs text-[var(--text-muted)]">
-                Belum ada file <code>.css</code> di dalam folder <code>_snippets/</code>.
-                Klik <strong>Buka Folder Snippets</strong>, buat file misalnya{' '}
-                <code>custom.css</code>, lalu klik <strong>Muat Ulang</strong>.
+                {t('settings.snippetsEmpty')}
               </div>
             ) : (
               <div className="max-h-64 divide-y divide-[var(--border-subtle)] overflow-y-auto border border-[var(--border-subtle)] bg-[var(--bg-primary)]">
@@ -241,7 +309,9 @@ export function SettingsModal() {
                         {item.name}
                       </div>
                       <div className="text-[11px] text-[var(--text-muted)]">
-                        {item.enabled ? 'Aktif (disuntikkan live)' : 'Nonaktif'}
+                        {item.enabled
+                          ? t('settings.snippetEnabled')
+                          : t('settings.snippetDisabled')}
                       </div>
                     </div>
 
@@ -271,7 +341,7 @@ export function SettingsModal() {
         <div className="space-y-4 p-5 text-xs">
           {/* Status Banner */}
           <div
-            className={`flex items-center justify-between rounded-md border px-3.5 py-2.5 ${
+            className={`flex items-center justify-between rounded-none border px-3.5 py-2.5 ${
               status.connected
                 ? 'border-emerald-500/30 bg-emerald-500/10'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)]'
@@ -286,13 +356,13 @@ export function SettingsModal() {
               <div>
                 <div className="font-semibold text-[var(--text-primary)]">
                   {status.connected
-                    ? 'Terhubung ke Google Calendar'
-                    : 'Belum Terhubung'}
+                    ? t('settings.gcalConnected')
+                    : t('settings.gcalDisconnected')}
                 </div>
                 <div className="text-[11px] text-[var(--text-secondary)]">
                   {status.connected
-                    ? status.email || 'Akun Google aktif'
-                    : 'Masukkan OAuth Client ID & Secret (Desktop App) dari Google Cloud Console'}
+                    ? status.email || t('settings.gcalActiveAccount')
+                    : t('settings.gcalPromptSecret')}
                 </div>
               </div>
             </div>
@@ -301,21 +371,23 @@ export function SettingsModal() {
               <button
                 type="button"
                 onClick={() => void handleDisconnect()}
-                className="inline-flex items-center gap-1.5 rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20"
+                className="inline-flex items-center gap-1.5 rounded-none border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Putuskan</span>
+                <span>{t('settings.gcalDisconnect')}</span>
               </button>
             ) : (
               <button
                 type="button"
                 disabled={connecting || (!clientId.trim() && !status.clientId)}
                 onClick={() => void handleConnect()}
-                className="inline-flex items-center gap-1.5 rounded bg-[var(--accent)] px-3 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-none bg-[var(--accent)] px-3 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 <Link2 className="h-3.5 w-3.5" />
                 <span>
-                  {connecting ? 'Menunggu Browser...' : 'Hubungkan Google Calendar'}
+                  {connecting
+                    ? t('settings.gcalConnecting')
+                    : t('settings.gcalConnect')}
                 </span>
               </button>
             )}
@@ -325,26 +397,26 @@ export function SettingsModal() {
           <form onSubmit={(e) => void handleSaveCredentials(e)} className="space-y-3">
             <div>
               <label className="mb-1 block font-medium text-[var(--text-secondary)]">
-                OAuth Client ID
+                {t('settings.gcalClientId')}
               </label>
               <input
                 type="text"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
                 placeholder="1234567890-xxxx.apps.googleusercontent.com"
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                className="w-full rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
             </div>
 
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label className="font-medium text-[var(--text-secondary)]">
-                  OAuth Client Secret
+                  {t('settings.gcalClientSecret')}
                 </label>
                 {status.hasClientSecret && (
                   <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500">
                     <ShieldCheck className="h-3 w-3" />
-                    Tersimpan terenkripsi (safeStorage)
+                    {t('settings.gcalEncrypted')}
                   </span>
                 )}
               </div>
@@ -355,10 +427,10 @@ export function SettingsModal() {
                   onChange={(e) => setClientSecret(e.target.value)}
                   placeholder={
                     status.hasClientSecret
-                      ? '•••••••••••••••• (kosongkan jika tidak ingin mengganti)'
+                      ? t('settings.gcalSecretPlaceholderSaved')
                       : 'GOCSPX-...'
                   }
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 pr-9 font-mono text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                  className="w-full rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 pr-9 font-mono text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                 />
                 <button
                   type="button"
@@ -381,9 +453,9 @@ export function SettingsModal() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                className="rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
               >
-                {saving ? 'Menyimpan...' : 'Simpan Kredensial'}
+                {saving ? t('common.saving') : t('settings.gcalSaveBtn')}
               </button>
             </div>
           </form>
@@ -393,23 +465,23 @@ export function SettingsModal() {
             <div className="border-t border-[var(--border-subtle)] pt-3">
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="font-medium text-[var(--text-secondary)]">
-                  Kalender Tujuan
+                  {t('settings.gcalTargetCalendar')}
                 </label>
                 <button
                   type="button"
                   onClick={() => void loadCalendars()}
                   className="text-[11px] text-[var(--accent)] hover:underline"
                 >
-                  Muat Ulang Daftar
+                  {t('settings.gcalReloadCalendars')}
                 </button>
               </div>
               <select
                 value={selectedCalendarId}
                 onChange={(e) => void handleCalendarChange(e.target.value)}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                className="w-full rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               >
                 {calendars.length === 0 ? (
-                  <option value="primary">Primary Calendar (primary)</option>
+                  <option value="primary">{t('settings.gcalPrimaryDefault')}</option>
                 ) : (
                   calendars.map((cal) => (
                     <option key={cal.id} value={cal.id}>

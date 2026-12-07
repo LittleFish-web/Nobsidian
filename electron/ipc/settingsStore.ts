@@ -2,15 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 
+export type AppLanguage = 'id' | 'en';
+
 export interface AppSettings {
   lastVaultPath: string | null;
   recentVaults: string[];
+  language?: AppLanguage;
   enabledSnippetsByVault?: Record<string, string[]>;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
   lastVaultPath: null,
   recentVaults: [],
+  language: 'id',
   enabledSnippetsByVault: {},
 };
 
@@ -45,6 +49,7 @@ export function loadSettings(): AppSettings {
       recentVaults: Array.isArray(parsed.recentVaults)
         ? parsed.recentVaults.filter((item): item is string => typeof item === 'string')
         : [],
+      language: parsed.language === 'en' ? 'en' : 'id',
       enabledSnippetsByVault: cleanSnippets,
     };
   } catch {
@@ -90,4 +95,19 @@ export function setEnabledSnippetsForVault(
     ...current,
     enabledSnippetsByVault: map,
   });
+}
+
+export function getAppLanguage(): AppLanguage {
+  const current = loadSettings();
+  return current.language === 'en' ? 'en' : 'id';
+}
+
+export function setAppLanguage(lang: AppLanguage): AppLanguage {
+  const normalized: AppLanguage = lang === 'en' ? 'en' : 'id';
+  const current = loadSettings();
+  saveSettings({
+    ...current,
+    language: normalized,
+  });
+  return normalized;
 }

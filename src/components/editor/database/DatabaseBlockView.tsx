@@ -9,6 +9,7 @@ import {
   WrapText,
 } from 'lucide-react';
 import { normalizeDatabaseData } from '../../../lib/noteUtils';
+import { useTranslation } from '../../../store/useLanguageStore';
 import type { DatabaseData, DatabaseViewMode } from '../../../types/note';
 import { DatabaseCalendarView } from './DatabaseCalendarView';
 import { DatabaseChartPanel } from './DatabaseChartPanel';
@@ -22,6 +23,7 @@ export function DatabaseBlockView({
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
+  const { t } = useTranslation();
   const rawData = node.attrs.data as Partial<DatabaseData> | undefined;
   const data = normalizeDatabaseData(rawData);
 
@@ -100,9 +102,9 @@ export function DatabaseBlockView({
   };
 
   const views: Array<{ id: DatabaseViewMode; label: string; icon: React.ReactNode }> = [
-    { id: 'table', label: 'Tabel', icon: <Table2 className="h-3.5 w-3.5" /> },
-    { id: 'kanban', label: 'Kanban', icon: <Kanban className="h-3.5 w-3.5" /> },
-    { id: 'calendar', label: 'Kalender', icon: <Calendar className="h-3.5 w-3.5" /> },
+    { id: 'table', label: t('db.viewTable'), icon: <Table2 className="h-3.5 w-3.5" /> },
+    { id: 'kanban', label: t('db.viewKanban'), icon: <Kanban className="h-3.5 w-3.5" /> },
+    { id: 'calendar', label: t('db.viewCalendar'), icon: <Calendar className="h-3.5 w-3.5" /> },
   ];
 
   return (
@@ -128,7 +130,7 @@ export function DatabaseBlockView({
             <input
               type="text"
               value={titleDraft}
-              placeholder="Untitled"
+              placeholder={t('db.untitled')}
               onChange={(e) => setTitleDraft(e.target.value)}
               onFocus={() => {
                 titleFocusedRef.current = true;
@@ -183,35 +185,35 @@ export function DatabaseBlockView({
                 type="button"
                 onClick={toggleWrapCells}
                 aria-pressed={Boolean(data.wrapCells)}
-                title="Bungkus teks panjang di sel ke baris baru (Wrap cells)"
-                className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                title={t('db.wrapCellsTooltip')}
+                className={`flex items-center gap-1 rounded-none border px-2 py-1 text-[11px] font-medium transition-colors ${
                   data.wrapCells
                     ? 'border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <WrapText className="h-3.5 w-3.5" />
-                <span>Wrap cells</span>
+                <span>{t('db.wrapCells')}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={toggleChart}
-              className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`flex items-center gap-1 rounded-none border px-2 py-1 text-[11px] font-medium transition-colors ${
                 chartConfig.enabled
                   ? 'border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              <span>Tampilkan Grafik</span>
+              <span>{t('db.showChart')}</span>
             </button>
 
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Blok Database"
+              title={t('db.deleteBlockTooltip')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />

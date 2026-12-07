@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { tGlobal } from '../../store/useLanguageStore';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -24,7 +25,7 @@ export class ErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error?.message || 'Terjadi kesalahan saat merender panel.',
+      errorMessage: error?.message || tGlobal('error.defaultMessage'),
     };
   }
 
@@ -46,7 +47,7 @@ export class ErrorBoundary extends React.Component<
               <AlertTriangle className="h-5 w-5" />
             </div>
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              {this.props.title || 'Panel Mengalami Kesalahan'}
+              {this.props.title || tGlobal('error.defaultTitle')}
             </h3>
             <p className="mt-1.5 break-words font-mono text-xs text-rose-500">
               {this.state.errorMessage}
@@ -57,7 +58,7 @@ export class ErrorBoundary extends React.Component<
               className="mt-4 inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Muat Ulang Panel</span>
+              <span>{tGlobal('error.reloadPanel')}</span>
             </button>
           </div>
         </div>

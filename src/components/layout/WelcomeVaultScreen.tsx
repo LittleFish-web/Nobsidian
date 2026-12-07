@@ -1,8 +1,10 @@
 import { FolderOpen, Moon, Sun } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useVaultStore } from '../../store/useVaultStore';
 
 export function WelcomeVaultScreen() {
+  const { t } = useTranslation();
   const selectVault = useVaultStore((s) => s.selectVault);
   const loading = useVaultStore((s) => s.loading);
   const error = useVaultStore((s) => s.error);
@@ -19,12 +21,12 @@ export function WelcomeVaultScreen() {
         {theme === 'dark' ? (
           <>
             <Sun className="h-3.5 w-3.5 text-amber-400" />
-            <span>Light</span>
+            <span>{t('welcome.light')}</span>
           </>
         ) : (
           <>
             <Moon className="h-3.5 w-3.5 text-indigo-500" />
-            <span>Dark</span>
+            <span>{t('welcome.dark')}</span>
           </>
         )}
       </button>
@@ -36,15 +38,14 @@ export function WelcomeVaultScreen() {
           className="mx-auto mb-4 h-12 w-12 rounded-none border border-[var(--border-subtle)]"
         />
         <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-          Selamat datang di Nobsidian
+          {t('welcome.title')}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-          Ruang kerja lokal mandiri bergaya Notion + Obsidian. Pilih folder lokal di
-          komputer Anda untuk dijadikan Vault catatan, PDF, gambar, dan graf pengetahuan.
+          {t('welcome.subtitle')}
         </p>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+          <div className="mt-4 rounded-none border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
             {error}
           </div>
         )}
@@ -53,14 +54,14 @@ export function WelcomeVaultScreen() {
           type="button"
           disabled={loading}
           onClick={() => void selectVault()}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-none bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <FolderOpen className="h-4 w-4" />
-          <span>{loading ? 'Membuka...' : 'Pilih Folder Vault'}</span>
+          <span>{loading ? t('welcome.opening') : t('welcome.chooseVault')}</span>
         </button>
 
         <p className="mt-4 text-xs text-[var(--text-muted)]">
-          Seluruh file disimpan langsung di folder lokal Anda dalam format terbuka.
+          {t('welcome.footerNote')}
         </p>
       </div>
     </div>

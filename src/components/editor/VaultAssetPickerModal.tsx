@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FileText, Image as ImageIcon, Search, Upload, X } from 'lucide-react';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
+import { useTranslation } from '../../store/useLanguageStore';
 
 interface VaultAssetPickerModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ export function VaultAssetPickerModal({
   const flatFiles = useVaultStore((s) => s.flatFiles);
   const refreshTree = useVaultStore((s) => s.refreshTree);
   const showToast = useUiStore((s) => s.showToast);
+  const { t } = useTranslation();
 
   const [query, setQuery] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -47,10 +49,10 @@ export function VaultAssetPickerModal({
       await refreshTree();
       onSelect(saved.relativePath);
       onClose();
-      showToast(`Disimpan ke ${saved.relativePath}`, 'success');
+      showToast(t('assetPicker.savedToast', { path: saved.relativePath }), 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyimpan file ke _assets/.',
+        err instanceof Error ? err.message : t('assetPicker.saveError'),
         'error',
       );
     } finally {
@@ -63,12 +65,12 @@ export function VaultAssetPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 shadow-2xl">
+      <div className="w-full max-w-lg rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {kind === 'image' ? (
@@ -77,24 +79,28 @@ export function VaultAssetPickerModal({
               <FileText className="h-4 w-4 text-rose-500" />
             )}
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              {kind === 'image' ? 'Pilih atau Unggah Gambar' : 'Pilih atau Unggah PDF'}
+              {kind === 'image'
+                ? t('assetPicker.titleImage')
+                : t('assetPicker.titlePdf')}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-secondary)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]">
+        <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-none border border-dashed border-[var(--border-strong)] bg-[var(--bg-secondary)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]">
           <Upload className="h-4 w-4" />
           <span>
             {uploading
-              ? 'Menyimpan ke _assets/...'
-              : `Pilih file ${kind === 'image' ? 'gambar' : 'PDF'} dari komputer (disimpan ke _assets/)`}
+              ? t('common.saving')
+              : kind === 'image'
+                ? t('assetPicker.uploadLabelImage')
+                : t('assetPicker.uploadLabelPdf')}
           </span>
           <input
             type="file"
@@ -114,15 +120,21 @@ export function VaultAssetPickerModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Cari ${kind === 'image' ? 'gambar' : 'PDF'} di Vault...`}
+            placeholder={
+              kind === 'image'
+                ? t('assetPicker.searchImage')
+                : t('assetPicker.searchPdf')
+            }
             className="flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none"
           />
         </div>
 
-        <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1">
+        <div className="mt-2 max-h-56 overflow-y-auto rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1">
           {matchingFiles.length === 0 ? (
             <div className="py-6 text-center text-xs text-[var(--text-muted)]">
-              Belum ada file {kind === 'image' ? 'gambar' : 'PDF'} di Vault.
+              {kind === 'image'
+                ? t('assetPicker.emptyImage')
+                : t('assetPicker.emptyPdf')}
             </div>
           ) : (
             matchingFiles.map((file) => (

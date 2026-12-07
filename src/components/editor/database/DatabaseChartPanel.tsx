@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import { evaluateDatabaseCell } from '../../../lib/formulaEngine';
+import { useTranslation } from '../../../store/useLanguageStore';
 import { useThemeStore } from '../../../store/useThemeStore';
 import type {
   DatabaseChartConfig,
@@ -44,6 +45,7 @@ export function DatabaseChartPanel({
   onChangeChart,
   onUpdateData,
 }: DatabaseChartPanelProps) {
+  const { t } = useTranslation();
   const theme = useThemeStore((s) => s.theme);
   const isDark = theme === 'dark';
 
@@ -74,17 +76,15 @@ export function DatabaseChartPanel({
 
     return (
       <div className="flex flex-col items-center justify-center gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/50 p-6 text-center text-xs text-[var(--text-muted)]">
-        <p>
-          Belum ada kolom bertipe <strong>Number</strong> untuk memetakan nilai grafik.
-        </p>
+        <p>{t('db.chartNoNumber')}</p>
         <button
           type="button"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={addNumberColumn}
-          className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          className="inline-flex items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         >
           <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Tambah Kolom Number</span>
+          <span>{t('db.chartAddNumber')}</span>
         </button>
       </div>
     );
@@ -106,7 +106,7 @@ export function DatabaseChartPanel({
     const labelEv = evaluateDatabaseCell(data.rows, data.columns, rIdx, labelColIdx);
     const valEv = evaluateDatabaseCell(data.rows, data.columns, rIdx, valueColIdx);
     return {
-      name: labelEv.display || `Baris ${rIdx + 1}`,
+      name: labelEv.display || t('db.chartRowFallback', { num: rIdx + 1 }),
       value: valEv.numeric ?? 0,
     };
   });
@@ -125,7 +125,7 @@ export function DatabaseChartPanel({
     <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/50 p-3">
       <div className="mb-3 flex flex-wrap items-center gap-3 text-xs">
         <div className="flex items-center gap-1.5">
-          <span className="text-[var(--text-muted)]">Tipe:</span>
+          <span className="text-[var(--text-muted)]">{t('db.chartType')}</span>
           {(['bar', 'line', 'pie'] as DatabaseChartType[]).map((t) => (
             <button
               key={t}
@@ -143,7 +143,7 @@ export function DatabaseChartPanel({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-[var(--text-muted)]">Label:</span>
+          <span className="text-[var(--text-muted)]">{t('db.chartLabel')}</span>
           <select
             value={data.columns[labelColIdx]?.id || ''}
             onChange={(e) =>
@@ -160,7 +160,7 @@ export function DatabaseChartPanel({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-[var(--text-muted)]">Nilai:</span>
+          <span className="text-[var(--text-muted)]">{t('db.chartValue')}</span>
           <select
             value={data.columns[valueColIdx]?.id || ''}
             onChange={(e) =>

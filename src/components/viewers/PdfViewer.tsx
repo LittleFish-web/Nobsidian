@@ -4,6 +4,7 @@ import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { pdfjsLib } from '../../lib/pdfWorker';
 import { getBaseName, toVaultUrl } from '../../lib/vaultUrl';
 import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
+import { tGlobal, useTranslation } from '../../store/useLanguageStore';
 import { useUiStore } from '../../store/useUiStore';
 
 const MIN_SCALE = 0.4;
@@ -175,6 +176,7 @@ interface PdfViewerProps {
 }
 
 export function PdfViewer({ filePath }: PdfViewerProps) {
+  const { t } = useTranslation();
   const pdfJumpRequest = useMediaBridgeStore((s) => s.pdfJumpRequest);
   const clearPdfJumpRequest = useMediaBridgeStore((s) => s.clearPdfJumpRequest);
   const insertPdfQuoteIntoOpenNote = useMediaBridgeStore(
@@ -242,7 +244,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : 'Gagal memuat dokumen PDF.',
+            err instanceof Error ? err.message : tGlobal('localPdf.loadError'),
           );
         }
       } finally {
@@ -426,14 +428,14 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
     });
     if (inserted) {
       showToast(
-        `Kutipan hal. ${selectionPopup.pageNumber} disisipkan ke catatan.`,
+        tGlobal('pdf.quoteInsertedToast', { page: selectionPopup.pageNumber }),
         'success',
       );
       window.getSelection()?.removeAllRanges();
       setSelectionPopup(null);
     } else {
       showToast(
-        'Buka file catatan (.note.json) di panel sebelahnya terlebih dahulu.',
+        tGlobal('pdf.quoteNeedNoteToast'),
         'info',
       );
     }
@@ -468,7 +470,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
             {getBaseName(filePath)}
           </span>
           {numPages > 0 && (
-            <span className="text-[var(--text-muted)]">({numPages} hal.)</span>
+            <span className="text-[var(--text-muted)]">{t('pdf.pagesCount', { count: numPages })}</span>
           )}
         </div>
 
@@ -484,7 +486,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="text-xs text-[var(--text-secondary)]">
-              Hal.{' '}
+              {t('pdf.pageLabel')}{' '}
               <strong className="font-medium text-[var(--text-primary)]">
                 {currentPage}
               </strong>{' '}
@@ -507,7 +509,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
             <button
               type="button"
               onClick={() => commitScale(displayScale - 0.15)}
-              title="Zoom Out (Ctrl+Scroll)"
+              title={t('pdf.zoomOutTooltip')}
               className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <ZoomOut className="h-4 w-4" />
@@ -518,7 +520,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
             <button
               type="button"
               onClick={() => commitScale(displayScale + 0.15)}
-              title="Zoom In (Ctrl+Scroll)"
+              title={t('pdf.zoomInTooltip')}
               className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <ZoomIn className="h-4 w-4" />
@@ -526,7 +528,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
             <button
               type="button"
               onClick={() => commitScale(DEFAULT_SCALE)}
-              title="Reset Zoom"
+              title={t('pdf.resetZoomTooltip')}
               className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -548,12 +550,12 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
       >
         {loading && (
           <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
-            Memuat dokumen PDF...
+            {t('pdf.loading')}
           </div>
         )}
         {error && (
           <div className="mx-auto mt-10 max-w-md rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-center text-sm text-rose-500">
-            Gagal membuka PDF: {error}
+            {t('pdf.loadError', { error })}
           </div>
         )}
         {pdfDoc && (
@@ -590,7 +592,7 @@ export function PdfViewer({ filePath }: PdfViewerProps) {
             className="fixed z-50 flex items-center gap-1.5 rounded-md border border-[var(--accent)]/60 bg-[var(--bg-elevated)]/95 px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-xl backdrop-blur-md transition-transform hover:scale-105"
           >
             <Quote className="h-3.5 w-3.5 text-rose-500" />
-            <span>Kutip ke Catatan (Hal. {selectionPopup.pageNumber})</span>
+            <span>{t('pdf.quoteBtn', { page: selectionPopup.pageNumber })}</span>
           </button>
         )}
       </div>

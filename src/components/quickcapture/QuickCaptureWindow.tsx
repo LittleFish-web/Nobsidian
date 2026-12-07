@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Inbox, Loader2, Send, X, Zap } from 'lucide-react';
 import { useThemeStore } from '../../store/useThemeStore';
+import { initLanguageSync, tGlobal, useTranslation } from '../../store/useLanguageStore';
 
 export function QuickCaptureWindow() {
   useThemeStore((s) => s.theme);
+  const { t } = useTranslation();
+
+  useEffect(() => initLanguageSync(), []);
 
   const [text, setText] = useState('');
   const [target, setTarget] = useState<'daily' | 'inbox'>('daily');
@@ -36,7 +40,7 @@ export function QuickCaptureWindow() {
       await window.nobsidian.quickCapture.save({ text: clean, target });
       setText('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan Quick Capture.');
+      setError(err instanceof Error ? err.message : tGlobal('quickCapture.error'));
     } finally {
       setSaving(false);
     }
@@ -48,7 +52,7 @@ export function QuickCaptureWindow() {
       <div className="nobsidian-drag-region flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
           <Zap className="h-3.5 w-3.5 text-amber-500" />
-          <span>Quick Capture</span>
+          <span>{t('quickCapture.title')}</span>
         </div>
 
         <div className="nobsidian-no-drag flex items-center gap-1.5">
@@ -63,7 +67,7 @@ export function QuickCaptureWindow() {
               }`}
             >
               <CalendarDays className="h-3 w-3" />
-              <span>Daily Note</span>
+              <span>{t('quickCapture.dailyNote')}</span>
             </button>
             <button
               type="button"
@@ -75,14 +79,14 @@ export function QuickCaptureWindow() {
               }`}
             >
               <Inbox className="h-3 w-3" />
-              <span>Inbox</span>
+              <span>{t('quickCapture.inbox')}</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={handleClose}
-            title="Tutup (Esc)"
+            title={t('common.closeEsc')}
             className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <X className="h-3.5 w-3.5" />
@@ -106,7 +110,7 @@ export function QuickCaptureWindow() {
               void handleSave();
             }
           }}
-          placeholder="Tulis ide, tugas, atau #tag cepat di sini..."
+          placeholder={t('quickCapture.placeholder')}
           className="h-full w-full resize-none select-text border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 text-sm leading-relaxed text-[var(--text-primary)] caret-[var(--accent)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] rounded-none"
         />
       </div>
@@ -117,7 +121,7 @@ export function QuickCaptureWindow() {
 
       {/* Footer */}
       <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-[11px] text-[var(--text-muted)]">
-        <span>Ctrl+Enter: Simpan • Esc: Batal</span>
+        <span>{t('quickCapture.hint')}</span>
         <button
           type="button"
           disabled={!text.trim() || saving}
@@ -129,7 +133,7 @@ export function QuickCaptureWindow() {
           ) : (
             <Send className="h-3.5 w-3.5" />
           )}
-          <span>Simpan</span>
+          <span>{t('quickCapture.save')}</span>
         </button>
       </div>
     </div>

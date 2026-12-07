@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileText, Folder, Link2, ListTree, Loader2, X } from 'lucide-react';
 import { useOutlineStore } from '../../store/useOutlineStore';
+import { useTranslation } from '../../store/useLanguageStore';
 import { type RightPanelTab, useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -11,6 +12,7 @@ interface RightPanelProps {
 }
 
 export function RightPanel({ width }: RightPanelProps) {
+  const { t } = useTranslation();
   const rightPanelTab = useUiStore((s) => s.rightPanelTab);
   const setRightPanelTab = useUiStore((s) => s.setRightPanelTab);
   const closeRightPanel = useUiStore((s) => s.closeRightPanel);
@@ -69,12 +71,12 @@ export function RightPanel({ width }: RightPanelProps) {
   }> = [
     {
       id: 'outline',
-      label: 'Outline',
+      label: t('rightPanel.outline'),
       icon: <ListTree className="h-3.5 w-3.5 text-[var(--accent)]" />,
     },
     {
       id: 'backlinks',
-      label: 'Backlinks',
+      label: t('rightPanel.backlinks'),
       icon: <Link2 className="h-3.5 w-3.5 text-sky-500" />,
       badge: isNoteActive ? backlinks.length : undefined,
     },
@@ -116,7 +118,7 @@ export function RightPanel({ width }: RightPanelProps) {
         <button
           type="button"
           onClick={closeRightPanel}
-          title="Tutup Panel Kanan"
+          title={t('rightPanel.closeTooltip')}
           className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           <X className="h-3.5 w-3.5" />
@@ -129,17 +131,14 @@ export function RightPanel({ width }: RightPanelProps) {
           <>
             {!isNoteActive ? (
               <div className="px-2 py-8 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-                Buka catatan (<code>.note.json</code>) pada panel aktif untuk melihat
-                Outline otomatis.
+                {t('rightPanel.outlineEmptyNoNote')}
               </div>
             ) : headings.length === 0 ? (
               <div className="px-2 py-8 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-                Belum ada heading. Tambahkan <strong>H1</strong>,{' '}
-                <strong>H2</strong>, atau <strong>H3</strong> di catatan untuk
-                membentuk daftar isi otomatis.
+                {t('rightPanel.outlineEmptyNoHeadings')}
               </div>
             ) : (
-              <nav aria-label="Outline Catatan" className="space-y-0.5">
+              <nav aria-label={t('rightPanel.outlineNavAria')} className="space-y-0.5">
                 {headings.map((item) => {
                   const isActive = item.id === activeHeadingId;
                   const indentClass =
@@ -177,17 +176,16 @@ export function RightPanel({ width }: RightPanelProps) {
           <>
             {!isNoteActive ? (
               <div className="px-2 py-8 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-                Buka catatan (<code>.note.json</code>) untuk melihat daftar Backlinks.
+                {t('rightPanel.backlinksEmptyNoNote')}
               </div>
             ) : loadingBacklinks ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--text-muted)]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
-                <span>Memindai backlinks...</span>
+                <span>{t('rightPanel.backlinksScanning')}</span>
               </div>
             ) : backlinks.length === 0 ? (
               <div className="px-2 py-8 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-                Belum ada catatan lain yang menautkan ke catatan ini dengan{' '}
-                <code>[[Wikilink]]</code>.
+                {t('rightPanel.backlinksEmpty')}
               </div>
             ) : (
               <div className="space-y-2">
@@ -202,7 +200,7 @@ export function RightPanel({ width }: RightPanelProps) {
                         openFile(entry.sourcePath, 'note');
                       }
                     }}
-                    title="Klik untuk buka (Ctrl/Shift+Klik untuk Split View)"
+                    title={t('rightPanel.backlinkItemTooltip')}
                     className="w-full rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2 text-left transition-colors hover:border-[var(--accent)]/60 hover:bg-[var(--bg-hover)]/40"
                   >
                     <div className="flex items-center justify-between gap-1.5">

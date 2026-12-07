@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GripVertical, Plus } from 'lucide-react';
+import { useTranslation } from '../../../store/useLanguageStore';
 import { evaluateDatabaseCell } from '../../../lib/formulaEngine';
 import type { DatabaseData, DatabaseRow } from '../../../types/note';
 import { SELECT_COLORS } from './defaultDatabase';
@@ -12,6 +13,7 @@ interface DatabaseKanbanViewProps {
 }
 
 export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) {
+  const { t } = useTranslation();
   const selectColumns = data.columns.filter((c) => c.type === 'select');
   const activeSelectCol =
     selectColumns.find((c) => c.id === data.kanbanColumnId) || selectColumns[0];
@@ -44,7 +46,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
     return (
       <div className="flex flex-col items-center justify-center gap-2.5 bg-[var(--bg-primary)] p-6 text-center text-xs text-[var(--text-muted)]">
         <p>
-          Belum ada kolom bertipe <strong>Select / Status</strong> pada tabel ini.
+          {t('db.kanbanNoSelect')}
         </p>
         <button
           type="button"
@@ -53,7 +55,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
           className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         >
           <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Tambah Kolom Select</span>
+          <span>{t('db.kanbanAddSelect')}</span>
         </button>
       </div>
     );
@@ -105,7 +107,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
     const newRow: DatabaseRow = {
       id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       cells: {
-        ...(titleCol ? { [titleCol.id]: 'Kartu Baru' } : {}),
+        ...(titleCol ? { [titleCol.id]: t('db.kanbanNewCard') } : {}),
         [activeSelectCol.id]: laneLabel,
       },
     };
@@ -116,7 +118,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
     <div className="bg-[var(--bg-primary)] p-3">
       {selectColumns.length > 1 && (
         <div className="mb-3 flex items-center gap-2 text-xs">
-          <span className="text-[var(--text-muted)]">Kelompokkan berdasarkan:</span>
+          <span className="text-[var(--text-muted)]">{t('db.kanbanGroupBy')}</span>
           <select
             value={activeSelectCol.id}
             onChange={(e) =>
@@ -187,7 +189,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
                     style={{ backgroundColor: lane.color }}
                   />
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    {lane.label || 'Tanpa Status'}
+                    {lane.label || t('db.kanbanUncategorized')}
                   </span>
                 </div>
                 <span className="rounded bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
@@ -276,7 +278,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
                 className="mt-2 flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Plus className="h-3 w-3" />
-                <span>Tambah Kartu</span>
+                <span>{t('db.kanbanAddCard')}</span>
               </button>
             </div>
           );
@@ -303,7 +305,7 @@ export function DatabaseKanbanView({ data, onChange }: DatabaseKanbanViewProps) 
             className="inline-flex items-center justify-center gap-1 rounded bg-[var(--bg-hover)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--accent)] hover:text-white disabled:opacity-45"
           >
             <Plus className="h-3 w-3" />
-            <span>Tambah Grup</span>
+            <span>{t('db.kanbanAddGroup')}</span>
           </button>
         </form>
       </div>

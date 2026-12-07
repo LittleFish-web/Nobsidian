@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { Check, Code2, Copy } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 
 const LANGUAGES = [
   { value: '', label: 'Auto' },
@@ -22,6 +23,7 @@ const LANGUAGES = [
 ];
 
 export function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
+  const { t } = useTranslation();
   const language = String(node.attrs.language || '');
   const [copied, setCopied] = useState(false);
 
@@ -64,12 +66,12 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
           {copied ? (
             <>
               <Check className="h-3 w-3 text-emerald-500" />
-              <span className="text-emerald-500">Tersalin</span>
+              <span className="text-emerald-500">{t('common.copied')}</span>
             </>
           ) : (
             <>
               <Copy className="h-3 w-3" />
-              <span>Salin</span>
+              <span>{t('common.copy')}</span>
             </>
           )}
         </button>

@@ -15,6 +15,8 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
+import type { TranslationKey } from '../../../i18n/translations';
+import { useTranslation } from '../../../store/useLanguageStore';
 import { colIndexToLetter, evaluateDatabaseCell } from '../../../lib/formulaEngine';
 import type {
   DatabaseCellValue,
@@ -68,12 +70,12 @@ function computeIdleRenderedWidths(
   });
 }
 
-const COLUMN_TYPE_LABELS: Record<DatabaseColumnType, string> = {
-  text: 'Text',
-  number: 'Number',
-  date: 'Date',
-  select: 'Select / Status',
-  checkbox: 'Checkbox',
+const COLUMN_TYPE_KEY_MAP: Record<DatabaseColumnType, TranslationKey> = {
+  text: 'db.colType.text',
+  number: 'db.colType.number',
+  date: 'db.colType.date',
+  select: 'db.colType.select',
+  checkbox: 'db.colType.checkbox',
 };
 
 const COLUMN_TYPE_OPTIONS: Array<{ value: DatabaseColumnType; label: string }> = [
@@ -190,6 +192,7 @@ function ColumnNameInput({ name, onCommit }: ColumnNameInputProps) {
 }
 
 export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
+  const { t } = useTranslation();
   const [editingCell, setEditingCell] = useState<{
     rowId: string;
     colId: string;
@@ -793,7 +796,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
       <div
         role="separator"
         aria-orientation="vertical"
-        title="Seret untuk ubah lebar kolom (klik ganda untuk reset)"
+        title={t('db.resizeTooltip')}
         style={{ right: -3, width: 6 }}
         onMouseEnter={() => setHoveredResizeColId(col.id)}
         onMouseLeave={() =>
@@ -851,7 +854,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
               >
                 <div className="flex items-center gap-1.5">
                   <span
-                    title={`Kolom ${colIndexToLetter(colIdx)} — ${COLUMN_TYPE_LABELS[col.type]}`}
+                    title={t('db.colHeaderTooltip', { letter: colIndexToLetter(colIdx), type: t(COLUMN_TYPE_KEY_MAP[col.type]) })}
                     className="inline-flex shrink-0 items-center"
                   >
                     <ColumnTypeIcon type={col.type} />
@@ -864,7 +867,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                     type="button"
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={(e) => openColumnMenuPopover(e, col.id, colIdx)}
-                    title="Opsi kolom"
+                    title={t('db.colOptionsTooltip')}
                     className="shrink-0 rounded p-0.5 text-[var(--text-muted)] opacity-0 transition-opacity hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] group-hover:opacity-100"
                   >
                     <MoreHorizontal className="h-3 w-3" />
@@ -877,7 +880,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                         e.stopPropagation();
                         deleteColumn(col.id);
                       }}
-                      title="Hapus kolom"
+                      title={t('db.deleteColTooltip')}
                       className="shrink-0 rounded p-0.5 text-[var(--text-muted)] opacity-0 transition-opacity hover:bg-rose-500/15 hover:text-rose-500 group-hover:opacity-100"
                     >
                       <X className="h-3 w-3" />
@@ -893,8 +896,8 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                 type="button"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={toggleAddColumnPopover}
-                title="Tambah kolom"
-                aria-label="Tambah kolom"
+                title={t('db.addColTooltip')}
+                aria-label={t('db.addColTooltip')}
                 className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1065,7 +1068,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                             }
                           }}
                           placeholder={
-                            col.type === 'number' ? 'Angka atau =SUM(A1:A2)' : ''
+                            col.type === 'number' ? t('db.numberFormulaPlaceholder') : ''
                           }
                           className="block w-full resize-none overflow-hidden whitespace-pre-wrap break-words select-text rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-xs leading-relaxed text-[var(--text-primary)] caret-[var(--accent)] outline-none ring-1 ring-[var(--accent)]"
                         />
@@ -1088,7 +1091,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                             }
                           }}
                           placeholder={
-                            col.type === 'number' ? 'Angka atau =SUM(A1:A2)' : ''
+                            col.type === 'number' ? t('db.numberFormulaPlaceholder') : ''
                           }
                           className="w-full select-text rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-xs text-[var(--text-primary)] caret-[var(--accent)] outline-none ring-1 ring-[var(--accent)]"
                         />
@@ -1118,7 +1121,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                         </span>
                         {evaluated.isFormula && (
                           <span
-                            title={`Rumus: ${rawInputValue}`}
+                            title={t('db.formulaTooltip', { formula: rawInputValue })}
                             className="shrink-0 rounded bg-[var(--accent-soft)] px-1 font-mono text-[9px] font-semibold text-[var(--accent)]"
                           >
                             fx
@@ -1139,7 +1142,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                     e.stopPropagation();
                     deleteRow(row.id);
                   }}
-                  title="Hapus baris"
+                  title={t('db.deleteRowTooltip')}
                   className="rounded p-1 text-[var(--text-muted)] opacity-55 transition-opacity hover:bg-rose-500/15 hover:text-rose-500 group-hover/row:opacity-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1159,7 +1162,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
         className="flex w-full items-center gap-1.5 border-t border-[var(--border-subtle)] px-3 py-1.5 text-left text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)]/60 hover:text-[var(--text-primary)]"
       >
         <Plus className="h-3.5 w-3.5" />
-        <span>New</span>
+        <span>{t('db.newRow')}</span>
       </button>
 
       {/* Portal Popover: Menu Kolom (Wrap kolom, Reset lebar, Hapus) */}
@@ -1190,7 +1193,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             >
               <span className="flex items-center gap-2">
                 <WrapText className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                <span>Wrap column</span>
+                <span>{t('db.wrapColumn')}</span>
               </span>
               {isColumnWrapped(activeMenuCol) && (
                 <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -1206,7 +1209,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              <span>Reset lebar</span>
+              <span>{t('db.resetWidth')}</span>
             </button>
 
             {data.columns.length > 1 && (
@@ -1219,7 +1222,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-rose-500 hover:bg-rose-500/10"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Hapus kolom</span>
+                <span>{t('db.deleteColMenu')}</span>
               </button>
             )}
           </div>,
@@ -1245,7 +1248,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             className="nobsidian-animate-pop rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-3 text-xs shadow-xl"
           >
             <div className="mb-2 text-[11px] font-semibold text-[var(--text-primary)]">
-              Tambah Kolom Baru
+              {t('db.addColTitle')}
             </div>
             <form onSubmit={addColumn} className="space-y-2.5">
               <input
@@ -1255,13 +1258,13 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                 onChange={(e) => setNewColName(e.target.value)}
                 onMouseDown={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
-                placeholder="Nama kolom..."
+                placeholder={t('db.colNamePlaceholder')}
                 className="w-full select-text rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] caret-[var(--accent)] outline-none focus:border-[var(--accent)]"
               />
 
               <div>
                 <div className="mb-1 text-[10px] font-medium text-[var(--text-muted)]">
-                  Tipe Kolom
+                  {t('db.colTypeLabel')}
                 </div>
                 <div className="grid grid-cols-2 gap-1">
                   {COLUMN_TYPE_OPTIONS.map((opt) => {
@@ -1290,14 +1293,14 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                   onClick={() => setNewColOpen(false)}
                   className="rounded px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
-                  Batal
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={!newColName.trim()}
                   className="rounded bg-[var(--accent)] px-3 py-1 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-40"
                 >
-                  Tambah Kolom
+                  {t('db.addColSubmit')}
                 </button>
               </div>
             </form>
@@ -1325,7 +1328,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
             className="nobsidian-animate-pop rounded-none border border-[var(--border-strong)] bg-[var(--bg-secondary)] p-2 text-xs shadow-xl"
           >
             <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-              <span>Pilih Opsi</span>
+              <span>{t('db.chooseOption')}</span>
               {Boolean(activeStatusRow.cells[activeStatusCol.id]) && (
                 <button
                   type="button"
@@ -1335,7 +1338,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                   }}
                   className="rounded px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 >
-                  Kosongkan
+                  {t('db.clearOption')}
                 </button>
               )}
             </div>
@@ -1377,7 +1380,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                     <button
                       type="button"
                       onClick={() => handleDeleteOption(activeStatusCol, opt)}
-                      title={`Hapus opsi "${opt.label}"`}
+                      title={t('db.deleteOptionTooltip', { label: opt.label })}
                       className="mr-1 rounded p-1 text-[var(--text-muted)] opacity-60 transition-opacity hover:bg-rose-500/15 hover:text-rose-500 group-hover/opt:opacity-100"
                     >
                       <X className="h-3 w-3" />
@@ -1388,7 +1391,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
 
               {getColumnOptions(activeStatusCol).length === 0 && (
                 <div className="px-2 py-1.5 text-[11px] text-[var(--text-muted)]">
-                  Belum ada opsi. Tambahkan di bawah.
+                  {t('db.noOptionsHint')}
                 </div>
               )}
             </div>
@@ -1411,7 +1414,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                 onChange={(e) => setNewOptionLabel(e.target.value)}
                 onMouseDown={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
-                placeholder="Opsi baru..."
+                placeholder={t('db.newOptionPlaceholder')}
                 className="min-w-0 flex-1 select-text rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2 py-1 text-[11px] text-[var(--text-primary)] caret-[var(--accent)] outline-none focus:border-[var(--accent)]"
               />
               <button
@@ -1419,7 +1422,7 @@ export function DatabaseTableView({ data, onChange }: DatabaseTableViewProps) {
                 disabled={!newOptionLabel.trim()}
                 className="shrink-0 rounded bg-[var(--accent)] px-2 py-1 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-40"
               >
-                Tambah
+                {t('common.add')}
               </button>
             </form>
           </div>,

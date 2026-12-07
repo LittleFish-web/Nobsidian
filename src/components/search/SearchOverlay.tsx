@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Columns2, FileText, Folder, Loader2, Search, X } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { VaultSearchResult, VaultSearchSnippet } from '../../types/vault';
@@ -18,6 +19,7 @@ function HighlightedSnippet({ snippet }: { snippet: VaultSearchSnippet }) {
 }
 
 export function SearchOverlay() {
+  const { t } = useTranslation();
   const isOpen = useSearchStore((s) => s.isOpen);
   const mode = useSearchStore((s) => s.mode);
   const query = useSearchStore((s) => s.query);
@@ -152,7 +154,7 @@ export function SearchOverlay() {
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              Semua Vault
+              <span>{t('search.allVault')}</span>
             </button>
             <button
               type="button"
@@ -163,7 +165,7 @@ export function SearchOverlay() {
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              Catatan Ini
+              <span>{t('search.thisNote')}</span>
             </button>
           </div>
 
@@ -178,7 +180,7 @@ export function SearchOverlay() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari teks di seluruh catatan Vault (termasuk rumus, tabel, kutipan)..."
+              placeholder={t('search.vaultPlaceholder')}
               className="min-w-0 flex-1 select-text bg-transparent text-sm text-[var(--text-primary)] caret-[var(--accent)] outline-none placeholder:text-[var(--text-muted)]"
             />
           </div>
@@ -186,7 +188,7 @@ export function SearchOverlay() {
           <button
             type="button"
             onClick={toggleCaseSensitive}
-            title="Cocokkan Huruf Besar/Kecil (Case Sensitive)"
+            title={t('search.caseSensitiveTooltip')}
             aria-pressed={caseSensitive}
             className={`rounded-none border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
               caseSensitive
@@ -200,7 +202,7 @@ export function SearchOverlay() {
           <button
             type="button"
             onClick={closeSearch}
-            title="Tutup (Esc)"
+            title={t('common.closeEsc')}
             className="rounded-none p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" />
@@ -210,26 +212,25 @@ export function SearchOverlay() {
         {/* Body */}
         {mode === 'note' && !activePaneIsNote ? (
           <div className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
-            Pencarian mode <strong>Catatan Ini</strong> hanya tersedia saat panel aktif
-            membuka catatan (<code>.note.json</code>). Gunakan tab{' '}
+            {t('search.noteOnlyHintPrefix')}{' '}
             <button
               type="button"
               onClick={() => setMode('vault')}
               className="font-medium text-[var(--accent)] underline"
             >
-              Semua Vault
+              {t('search.allVault')}
             </button>{' '}
-            untuk mencari seluruh Vault.
+            {t('search.noteOnlyHintSuffix')}
           </div>
         ) : (
           <div className="max-h-[54vh] overflow-y-auto divide-y divide-[var(--border-subtle)]">
             {!query.trim() ? (
               <div className="px-4 py-10 text-center text-xs text-[var(--text-muted)]">
-                Ketik kata kunci untuk memindai semua file <code>.note.json</code> di Vault.
+                {t('search.typeKeywordHint')}
               </div>
             ) : !loading && results.length === 0 ? (
               <div className="px-4 py-10 text-center text-xs text-[var(--text-muted)]">
-                Tidak ada kecocokan untuk &ldquo;{query.trim()}&rdquo;.
+                {t('search.noMatches', { query: query.trim() })}
               </div>
             ) : (
               results.map((item, idx) => {
@@ -261,11 +262,11 @@ export function SearchOverlay() {
 
                       <div className="flex shrink-0 items-center gap-1.5">
                         <span className="rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
-                          {item.matchCount} cocok
+                          {t('search.matchCount', { count: item.matchCount })}
                         </span>
                         <button
                           type="button"
-                          title="Buka di Split View (Shift+Enter)"
+                          title={t('search.splitTooltip')}
                           onClick={(e) => {
                             e.stopPropagation();
                             openSearchResult(item, true);
@@ -292,8 +293,8 @@ export function SearchOverlay() {
         )}
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-1.5 text-[11px] text-[var(--text-muted)]">
-          <span>Enter: buka & sorot • Shift+Enter: Split View</span>
-          <span>↑↓ navigasi • Esc tutup</span>
+          <span>{t('search.footerLeft')}</span>
+          <span>{t('search.footerRight')}</span>
         </div>
       </div>
     </div>

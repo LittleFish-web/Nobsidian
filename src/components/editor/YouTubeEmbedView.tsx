@@ -8,6 +8,7 @@ import {
   type YTPlayerInstance,
 } from '../../lib/youtubeApi';
 import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
+import { useTranslation } from '../../store/useLanguageStore';
 
 export function YouTubeEmbedView({
   node,
@@ -16,6 +17,7 @@ export function YouTubeEmbedView({
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
+  const { t } = useTranslation();
   const url = String(node.attrs.url || '');
   const videoId = String(node.attrs.videoId || '');
   const [editing, setEditing] = useState(!videoId);
@@ -119,9 +121,7 @@ export function YouTubeEmbedView({
     e.preventDefault();
     const extracted = extractYouTubeVideoId(inputUrl);
     if (!extracted) {
-      setError(
-        'URL YouTube tidak valid. Contoh: https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      );
+      setError(t('youtube.invalidUrl'));
       return;
     }
     setError('');
@@ -169,7 +169,7 @@ export function YouTubeEmbedView({
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-xs">
           <div className="flex items-center gap-2 text-[var(--text-secondary)]">
             <Youtube className="h-4 w-4 text-rose-500" />
-            <span className="font-medium text-[var(--text-primary)]">YouTube Embed</span>
+            <span className="font-medium text-[var(--text-primary)]">{t('youtube.embedTitle')}</span>
             {videoId && (
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
                 {videoId}
@@ -181,7 +181,7 @@ export function YouTubeEmbedView({
               <button
                 type="button"
                 onClick={() => void window.nobsidian.openExternal(url)}
-                title="Buka di Browser"
+                title={t('common.openInBrowser')}
                 className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -190,7 +190,7 @@ export function YouTubeEmbedView({
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              title="Ubah URL"
+              title={t('common.changeUrl')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <Link2 className="h-3.5 w-3.5" />
@@ -198,7 +198,7 @@ export function YouTubeEmbedView({
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Blok"
+              title={t('common.deleteBlock')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -214,14 +214,14 @@ export function YouTubeEmbedView({
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
                 onKeyDown={(e) => e.stopPropagation()}
-                placeholder="Tempel URL YouTube (watch, youtu.be, shorts)..."
+                placeholder={t('youtube.placeholder')}
                 className="flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="submit"
                 className="rounded bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90"
               >
-                Sematkan
+                {t('youtube.embedBtn')}
               </button>
             </div>
             {error && <p className="mt-2 text-xs text-rose-500">{error}</p>}
@@ -234,7 +234,7 @@ export function YouTubeEmbedView({
 
             <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs">
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                Posisi saat ini: {formatTimestamp(currentSeconds)}
+                {t('youtube.currentPos', { time: formatTimestamp(currentSeconds) })}
               </span>
               <button
                 type="button"

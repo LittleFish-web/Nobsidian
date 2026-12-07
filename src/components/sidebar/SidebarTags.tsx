@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { ChevronRight, FileText, Hash, X } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useTagStore } from '../../store/useTagStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 
 export function SidebarTags() {
+  const { t } = useTranslation();
   const vault = useVaultStore((s) => s.vault);
   const tree = useVaultStore((s) => s.tree);
   const noteRevision = useVaultStore((s) => s.noteRevision);
@@ -43,7 +45,7 @@ export function SidebarTags() {
               sectionOpen ? 'rotate-90' : ''
             }`}
           />
-          <span>Tags</span>
+          <span>{t('tags.title')}</span>
           {tags.length > 0 && (
             <span className="font-mono text-[10px] font-normal opacity-75">
               ({tags.length})
@@ -55,11 +57,11 @@ export function SidebarTags() {
           <button
             type="button"
             onClick={() => selectTag(null)}
-            title="Hapus filter tag"
+            title={t('tags.resetTooltip')}
             className="inline-flex items-center gap-0.5 rounded-none px-1 py-0.5 text-[10px] text-[var(--accent)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-3 w-3" />
-            <span>Reset</span>
+            <span>{t('common.reset')}</span>
           </button>
         )}
       </div>
@@ -73,7 +75,7 @@ export function SidebarTags() {
           <div className="max-h-48 overflow-y-auto px-2 pb-2">
             {tags.length === 0 ? (
               <div className="px-2 py-2 text-[11px] text-[var(--text-muted)]">
-                Belum ada <code>#tag</code> di catatan.
+                {t('tags.empty')}
               </div>
             ) : (
               <>
@@ -104,7 +106,7 @@ export function SidebarTags() {
                 {activeEntry && (
                   <div className="mt-1 space-y-0.5 border-t border-[var(--border-subtle)] pt-1.5">
                     <div className="px-1.5 text-[10px] font-medium text-[var(--text-muted)]">
-                      Catatan bertag #{activeEntry.tag}:
+                      {t('tags.notesWithTag', { tag: activeEntry.tag })}
                     </div>
                     {activeEntry.notes.map((n) => (
                       <button
@@ -117,7 +119,7 @@ export function SidebarTags() {
                             openFile(n.path, 'note');
                           }
                         }}
-                        title={`${n.path} (Ctrl/Shift+Klik untuk Split View)`}
+                        title={t('tags.openSplitTooltip', { path: n.path })}
                         className="flex w-full items-center gap-1.5 rounded-none px-2 py-1 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                       >
                         <FileText className="h-3 w-3 shrink-0 text-[var(--accent)]" />

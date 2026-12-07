@@ -18,6 +18,7 @@ import {
   Type,
   Youtube,
 } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 
 export interface SlashCommandItem {
   id: string;
@@ -77,6 +78,7 @@ interface SlashCommandListProps {
 
 export const SlashCommandList = forwardRef<SlashCommandListHandle, SlashCommandListProps>(
   ({ items, command }, ref) => {
+    const { t } = useTranslation();
     const [selectedIndex, setSelectedIndex] = useState(0);
 
     useEffect(() => {
@@ -109,12 +111,12 @@ export const SlashCommandList = forwardRef<SlashCommandListHandle, SlashCommandL
     return (
       <div className="nobsidian-animate-pop w-72 overflow-hidden rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 shadow-2xl">
         <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Blok & Embed
+          {t('slash.header')}
         </div>
         <div className="max-h-72 overflow-y-auto space-y-0.5">
           {items.length === 0 ? (
             <div className="px-3 py-4 text-center text-xs text-[var(--text-muted)]">
-              Perintah tidak ditemukan
+              {t('slash.empty')}
             </div>
           ) : (
             items.map((item, idx) => (

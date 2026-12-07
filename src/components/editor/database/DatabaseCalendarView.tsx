@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import { evaluateDatabaseCell } from '../../../lib/formulaEngine';
 import { getLocalDateString } from '../../../lib/noteUtils';
+import {
+  CALENDAR_MONTH_NAMES,
+  CALENDAR_WEEKDAYS,
+} from '../../../i18n/translations';
 import { getMonthKey, useGCalStore } from '../../../store/useGCalStore';
+import { useTranslation } from '../../../store/useLanguageStore';
 import { useUiStore } from '../../../store/useUiStore';
 import type { GCalEvent } from '../../../types/gcal';
 import type { DatabaseData, DatabaseRow } from '../../../types/note';
@@ -25,24 +30,10 @@ interface DatabaseCalendarViewProps {
   onChange: (next: DatabaseData) => void;
 }
 
-const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-
-const MONTH_NAMES = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
 export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewProps) {
+  const { t, lang } = useTranslation();
+  const weekdays = CALENDAR_WEEKDAYS[lang];
+  const monthNames = CALENDAR_MONTH_NAMES[lang];
   const dateColumns = data.columns.filter((c) => c.type === 'date');
   const activeDateCol =
     dateColumns.find((c) => c.id === data.dateColumnId) || dateColumns[0];
@@ -142,17 +133,15 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
 
     return (
       <div className="flex flex-col items-center justify-center gap-2.5 bg-[var(--bg-primary)] p-6 text-center text-xs text-[var(--text-muted)]">
-        <p>
-          Belum ada kolom bertipe <strong>Date</strong> pada tabel ini.
-        </p>
+        <p>{t('db.calendarNoDate')}</p>
         <button
           type="button"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={addDateColumn}
-          className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          className="inline-flex items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         >
           <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>Tambah Kolom Date</span>
+          <span>{t('db.calendarAddDate')}</span>
         </button>
       </div>
     );
@@ -162,7 +151,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
     const newRow: DatabaseRow = {
       id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       cells: {
-        ...(titleCol ? { [titleCol.id]: 'Agenda Baru' } : {}),
+        ...(titleCol ? { [titleCol.id]: t('db.calendarNewItemDefault') } : {}),
         [activeDateCol.id]: dateStr,
       },
     };
@@ -233,10 +222,10 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
         });
       }
 
-      showToast(`"${summary}" tersinkron ke Google Calendar.`, 'success');
+      showToast(t('db.calendarSyncedToast', { summary }), 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyinkronkan ke Google Calendar.',
+        err instanceof Error ? err.message : t('db.calendarSyncError'),
         'error',
       );
     } finally {
@@ -262,10 +251,10 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
       setNewDescription('');
       setNewEventOpen(false);
       await fetchMonthEvents(cursor.year, cursor.month);
-      showToast('Event berhasil dibuat di Google Calendar.', 'success');
+      showToast(t('db.calendarCreatedToast'), 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal membuat event Google Calendar.',
+        err instanceof Error ? err.message : t('db.calendarCreateError'),
         'error',
       );
     } finally {
@@ -277,10 +266,13 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
     try {
       await deleteGCalEvent(ev.id);
       setSelectedGCalEvent(null);
-      showToast(`Event "${ev.summary}" dihapus dari Google Calendar.`, 'info');
+      showToast(
+        t('db.calendarDeletedToast', { summary: ev.summary }),
+        'info',
+      );
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menghapus event.',
+        err instanceof Error ? err.message : t('db.calendarDeleteError'),
         'error',
       );
     }
@@ -294,17 +286,17 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
           <button
             type="button"
             onClick={() => shiftMonth(-1)}
-            className="rounded border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+            className="rounded-none border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
           <span className="min-w-[130px] text-center text-xs font-semibold text-[var(--text-primary)]">
-            {MONTH_NAMES[cursor.month]} {cursor.year}
+            {monthNames[cursor.month]} {cursor.year}
           </span>
           <button
             type="button"
             onClick={() => shiftMonth(1)}
-            className="rounded border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+            className="rounded-none border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
@@ -314,16 +306,16 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
               const now = new Date();
               setCursor({ year: now.getFullYear(), month: now.getMonth() });
             }}
-            className="rounded border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+            className="rounded-none border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
-            Hari Ini
+            {t('db.calendarToday')}
           </button>
 
           {dateColumns.length > 1 && (
             <select
               value={activeDateCol.id}
               onChange={(e) => onChange({ ...data, dateColumnId: e.target.value })}
-              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-xs text-[var(--text-primary)] outline-none"
+              className="rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-xs text-[var(--text-primary)] outline-none"
             >
               {dateColumns.map((col) => (
                 <option key={col.id} value={col.id}>
@@ -342,11 +334,13 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                 type="button"
                 disabled={syncing}
                 onClick={() => void fetchMonthEvents(cursor.year, cursor.month)}
-                title={`Sync Google Calendar (${gcalStatus.email || 'Connected'})`}
-                className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-60"
+                title={t('db.calendarSyncTitle', {
+                  email: gcalStatus.email || 'Connected',
+                })}
+                className="inline-flex items-center gap-1 rounded-none border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-60"
               >
                 <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
-                <span>Sync</span>
+                <span>{t('db.calendarSyncBtn')}</span>
               </button>
               <button
                 type="button"
@@ -354,20 +348,20 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                   setNewDate(todayStr);
                   setNewEventOpen((v) => !v);
                 }}
-                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-500"
+                className="inline-flex items-center gap-1 rounded-none bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-500"
               >
                 <CalendarPlus className="h-3.5 w-3.5" />
-                <span>+ Event Google Calendar</span>
+                <span>{t('db.calendarAddGCalBtn')}</span>
               </button>
             </>
           ) : (
             <button
               type="button"
               onClick={() => openSettingsModal('gcal')}
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-emerald-500/50 hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-emerald-500/50 hover:text-[var(--text-primary)]"
             >
               <Link2 className="h-3.5 w-3.5 text-emerald-500" />
-              <span>Hubungkan Google Calendar</span>
+              <span>{t('db.calendarConnectGCalBtn')}</span>
             </button>
           )}
         </div>
@@ -377,16 +371,16 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
       {newEventOpen && gcalStatus.connected && (
         <form
           onSubmit={(e) => void handleCreateGCalEvent(e)}
-          className="mb-3 space-y-2 rounded border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs"
+          className="mb-3 space-y-2 rounded-none border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs"
         >
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--text-primary)]">
-              Tambah Jadwal Baru ke Google Calendar
+              {t('db.calendarFormTitle')}
             </span>
             <button
               type="button"
               onClick={() => setNewEventOpen(false)}
-              className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+              className="rounded-none p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -399,31 +393,31 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
               value={newSummary}
               onChange={(e) => setNewSummary(e.target.value)}
               onKeyDown={(e) => e.stopPropagation()}
-              placeholder="Judul acara..."
-              className="sm:col-span-2 rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-emerald-500"
+              placeholder={t('db.calendarFormSummaryPlaceholder')}
+              className="sm:col-span-2 rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-emerald-500"
             />
             <input
               type="date"
               required
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              className="rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2 py-1 text-xs text-[var(--text-primary)] outline-none"
+              className="rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-2 py-1 text-xs text-[var(--text-primary)] outline-none"
             />
             <div className="flex items-center gap-1">
               <input
                 type="time"
                 value={newStartTime}
                 onChange={(e) => setNewStartTime(e.target.value)}
-                title="Jam mulai (opsional; kosong = seharian)"
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-1.5 py-1 text-xs text-[var(--text-primary)] outline-none"
+                title={t('db.calendarFormStartTitle')}
+                className="w-full rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-1.5 py-1 text-xs text-[var(--text-primary)] outline-none"
               />
               <span className="text-[var(--text-muted)]">-</span>
               <input
                 type="time"
                 value={newEndTime}
                 onChange={(e) => setNewEndTime(e.target.value)}
-                title="Jam selesai (opsional)"
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-primary)] px-1.5 py-1 text-xs text-[var(--text-primary)] outline-none"
+                title={t('db.calendarFormEndTitle')}
+                className="w-full rounded-none border border-[var(--border-strong)] bg-[var(--bg-primary)] px-1.5 py-1 text-xs text-[var(--text-primary)] outline-none"
               />
             </div>
           </div>
@@ -433,15 +427,15 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
               onKeyDown={(e) => e.stopPropagation()}
-              placeholder="Catatan/deskripsi acara (opsional)..."
-              className="flex-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none"
+              placeholder={t('db.calendarFormDescPlaceholder')}
+              className="flex-1 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none"
             />
             <button
               type="submit"
               disabled={creatingEvent}
-              className="rounded bg-emerald-600 px-3 py-1 font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="rounded-none bg-emerald-600 px-3 py-1 font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
             >
-              {creatingEvent ? 'Menyimpan...' : 'Simpan ke GCal'}
+              {creatingEvent ? t('common.saving') : t('db.calendarFormSubmit')}
             </button>
           </div>
         </form>
@@ -449,7 +443,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
 
       {/* Monthly Grid */}
       <div className="grid grid-cols-7 border-l border-t border-[var(--border-subtle)]">
-        {WEEKDAYS.map((day) => (
+        {weekdays.map((day) => (
           <div
             key={day}
             className="border-b border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] py-1.5 text-center text-[11px] font-semibold text-[var(--text-secondary)]"
@@ -489,7 +483,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                 <button
                   type="button"
                   onClick={() => addRowOnDate(cell.dateStr)}
-                  title={`Tambah item lokal pada ${cell.dateStr}`}
+                  title={t('db.calendarAddLocalTooltip', { date: cell.dateStr })}
                   className="rounded p-0.5 text-[var(--text-muted)] opacity-0 transition-opacity hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] group-hover/day:opacity-100"
                 >
                   <Plus className="h-3 w-3" />
@@ -529,7 +523,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                           titleColIdx,
                         )
                       : null;
-                  const rowTitle = ev?.display || 'Tanpa Judul';
+                  const rowTitle = ev?.display || t('common.untitled');
                   const isRowSyncing = syncingRowId === row.id;
 
                   return (
@@ -548,8 +542,8 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                         }
                         title={
                           row.gcalEventId
-                            ? 'Perbarui di Google Calendar (sudah tersinkron)'
-                            : 'Sync ke GCal'
+                            ? t('db.calendarSyncedRowTooltip')
+                            : t('db.calendarSyncRowTooltip')
                         }
                         className={`shrink-0 rounded p-0.5 transition-opacity hover:bg-white/20 ${
                           row.gcalEventId
@@ -585,7 +579,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
             <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
               {selectedGCalEvent.date}
               {selectedGCalEvent.isAllDay
-                ? ' (Seharian)'
+                ? ` ${t('db.calendarAllDay')}`
                 : ` • ${selectedGCalEvent.startTime}${
                     selectedGCalEvent.endTime ? ` - ${selectedGCalEvent.endTime}` : ''
                   }`}
@@ -603,8 +597,8 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
                 onClick={() =>
                   void window.nobsidian.openExternal(selectedGCalEvent.htmlLink!)
                 }
-                title="Buka di Google Calendar"
-                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                title={t('db.calendarOpenGCalTooltip')}
+                className="rounded-none p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
               </button>
@@ -612,7 +606,7 @@ export function DatabaseCalendarView({ data, onChange }: DatabaseCalendarViewPro
             <button
               type="button"
               onClick={() => void handleDeleteSelectedGCalEvent(selectedGCalEvent)}
-              title="Hapus Event Google Calendar"
+              title={t('db.calendarDeleteGCalTooltip')}
               className="rounded p-1 text-rose-500 hover:bg-rose-500/10"
             >
               <Trash2 className="h-3.5 w-3.5" />

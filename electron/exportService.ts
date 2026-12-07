@@ -8,6 +8,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import katex from 'katex';
 import { evaluateDatabaseCell } from '../src/lib/formulaEngine';
 import type { DatabaseData, NoteDocument } from '../src/types/note';
+import { getAppLanguage } from './ipc/settingsStore';
 import { readVaultFile, resolveSafePath } from './ipc/vaultService';
 
 export type ExportResult =
@@ -59,7 +60,9 @@ async function loadNoteForExport(
   const raw = rawNoteJson ?? (await readVaultFile(relPath));
   const parsed = JSON.parse(raw) as Partial<NoteDocument>;
   const fileName = relPath.split('/').pop() || relPath;
-  const fallbackTitle = fileName.replace(/\.note\.json$/i, '') || 'Catatan';
+  const fallbackTitle =
+    fileName.replace(/\.note\.json$/i, '') ||
+    (getAppLanguage() === 'en' ? 'Note' : 'Catatan');
 
   return {
     schemaVersion: 1,
@@ -882,11 +885,12 @@ export async function exportNoteToPdf(
   relPath: string,
   rawNoteJson?: string,
 ): Promise<ExportResult> {
+  const lang = getAppLanguage();
   const note = await loadNoteForExport(relPath, rawNoteJson);
   const defaultName = `${sanitizeExportStem(note.meta.title)}.pdf`;
 
   const saveOptions: Electron.SaveDialogOptions = {
-    title: 'Export Catatan ke PDF',
+    title: lang === 'en' ? 'Export Note to PDF' : 'Export Catatan ke PDF',
     defaultPath: defaultName,
     filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
   };
@@ -963,11 +967,12 @@ export async function exportNoteToMarkdown(
   relPath: string,
   rawNoteJson?: string,
 ): Promise<ExportResult> {
+  const lang = getAppLanguage();
   const note = await loadNoteForExport(relPath, rawNoteJson);
   const defaultName = `${sanitizeExportStem(note.meta.title)}.md`;
 
   const saveOptions: Electron.SaveDialogOptions = {
-    title: 'Export Catatan ke Markdown',
+    title: lang === 'en' ? 'Export Note to Markdown' : 'Export Catatan ke Markdown',
     defaultPath: defaultName,
     filters: [{ name: 'Markdown File', extensions: ['md'] }],
   };

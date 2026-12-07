@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import { exportNoteFile } from '../../lib/exportClient';
 import { getParentDir } from '../../lib/vaultUrl';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 
 export function ContextMenu() {
+  const { t } = useTranslation();
   const contextMenu = useUiStore((s) => s.contextMenu);
   const closeContextMenu = useUiStore((s) => s.closeContextMenu);
   const openPrompt = useUiStore((s) => s.openPrompt);
@@ -67,10 +69,12 @@ export function ContextMenu() {
   const handleNewNote = () => {
     openPrompt({
       mode: 'input',
-      title: 'Buat Catatan Baru',
-      description: targetDir ? `Lokasi: ${targetDir}/` : 'Lokasi: Root Vault',
-      placeholder: 'Judul catatan...',
-      confirmLabel: 'Buat Catatan',
+      title: t('context.newNoteTitle'),
+      description: targetDir
+        ? t('context.locationFolder', { dir: targetDir })
+        : t('context.locationRoot'),
+      placeholder: t('context.noteTitlePlaceholder'),
+      confirmLabel: t('context.createNoteBtn'),
       onConfirm: async (val) => {
         const createdPath = await createNote(val, targetDir);
         openFile(createdPath, 'note');
@@ -81,10 +85,12 @@ export function ContextMenu() {
   const handleNewCanvas = () => {
     openPrompt({
       mode: 'input',
-      title: 'Buat Canvas Baru',
-      description: targetDir ? `Lokasi: ${targetDir}/` : 'Lokasi: Root Vault',
-      placeholder: 'Nama canvas...',
-      confirmLabel: 'Buat Canvas',
+      title: t('context.newCanvasTitle'),
+      description: targetDir
+        ? t('context.locationFolder', { dir: targetDir })
+        : t('context.locationRoot'),
+      placeholder: t('context.canvasPlaceholder'),
+      confirmLabel: t('context.createCanvasBtn'),
       onConfirm: async (val) => {
         const createdPath = await createCanvas(val, targetDir);
         openFile(createdPath, 'canvas');
@@ -95,10 +101,12 @@ export function ContextMenu() {
   const handleNewFolder = () => {
     openPrompt({
       mode: 'input',
-      title: 'Buat Folder Baru',
-      description: targetDir ? `Di dalam: ${targetDir}/` : 'Di root Vault',
-      placeholder: 'Nama folder...',
-      confirmLabel: 'Buat Folder',
+      title: t('context.newFolderTitle'),
+      description: targetDir
+        ? t('context.insideFolder', { dir: targetDir })
+        : t('context.insideRoot'),
+      placeholder: t('context.folderPlaceholder'),
+      confirmLabel: t('context.createFolderBtn'),
       onConfirm: async (val) => {
         await createFolder(val, targetDir);
       },
@@ -115,16 +123,19 @@ export function ContextMenu() {
           : node.name;
     openPrompt({
       mode: 'input',
-      title: `Ganti Nama ${node.kind === 'folder' ? 'Folder' : 'File'}`,
+      title:
+        node.kind === 'folder'
+          ? t('context.renameTitleFolder')
+          : t('context.renameTitleFile'),
       initialValue: initial,
-      placeholder: 'Nama baru...',
-      confirmLabel: 'Simpan Nama',
+      placeholder: t('context.newNamePlaceholder'),
+      confirmLabel: t('context.saveNameBtn'),
       onConfirm: async (val) => {
         try {
           await renameItem(node.path, val);
         } catch (err) {
           showToast(
-            err instanceof Error ? err.message : 'Gagal mengganti nama.',
+            err instanceof Error ? err.message : t('context.renameError'),
             'error',
           );
         }
@@ -136,16 +147,16 @@ export function ContextMenu() {
     if (!node) return;
     openPrompt({
       mode: 'confirm',
-      title: `Hapus "${node.name}"?`,
+      title: t('context.deleteTitle', { name: node.name }),
       description:
         node.kind === 'folder'
-          ? 'Seluruh file dan sub-folder di dalamnya akan dihapus dari disk.'
-          : 'File ini akan dihapus permanen dari folder Vault.',
-      confirmLabel: 'Hapus',
+          ? t('context.deleteFolderDesc')
+          : t('context.deleteFileDesc'),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: async () => {
         await deleteItem(node.path);
-        showToast(`"${node.name}" dihapus.`, 'info');
+        showToast(t('context.deletedToast', { name: node.name }), 'info');
       },
     });
   };
@@ -154,7 +165,7 @@ export function ContextMenu() {
     <div
       ref={menuRef}
       style={{ top: clampedY, left: clampedX }}
-      className="fixed z-50 w-56 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5 shadow-xl text-sm"
+      className="fixed z-50 w-56 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5 shadow-xl text-sm"
     >
       <button
         type="button"
@@ -162,7 +173,7 @@ export function ContextMenu() {
         className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
       >
         <FilePlus2 className="h-4 w-4 text-[var(--text-secondary)]" />
-        <span>Catatan Baru</span>
+        <span>{t('context.menuNewNote')}</span>
       </button>
       <button
         type="button"
@@ -170,7 +181,7 @@ export function ContextMenu() {
         className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
       >
         <Shapes className="h-4 w-4 text-violet-500" />
-        <span>Canvas Baru</span>
+        <span>{t('context.menuNewCanvas')}</span>
       </button>
       <button
         type="button"
@@ -178,7 +189,7 @@ export function ContextMenu() {
         className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
       >
         <LayoutTemplate className="h-4 w-4 text-[var(--text-secondary)]" />
-        <span>Dari Template...</span>
+        <span>{t('context.menuFromTemplate')}</span>
       </button>
       <button
         type="button"
@@ -186,7 +197,7 @@ export function ContextMenu() {
         className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
       >
         <FolderPlus className="h-4 w-4 text-[var(--text-secondary)]" />
-        <span>Folder Baru</span>
+        <span>{t('context.menuNewFolder')}</span>
       </button>
 
       {node && node.kind !== 'folder' && (
@@ -201,7 +212,7 @@ export function ContextMenu() {
             className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
           >
             <Columns2 className="h-4 w-4 text-[var(--text-secondary)]" />
-            <span>Buka di Split View</span>
+            <span>{t('common.splitView')}</span>
           </button>
           {node.kind === 'note' && (
             <>
@@ -215,7 +226,7 @@ export function ContextMenu() {
                 className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
               >
                 <FileText className="h-4 w-4 text-rose-500" />
-                <span>Export ke PDF (.pdf)</span>
+                <span>{t('context.menuExportPdf')}</span>
               </button>
               <button
                 type="button"
@@ -227,7 +238,7 @@ export function ContextMenu() {
                 className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
               >
                 <FileCode2 className="h-4 w-4 text-sky-500" />
-                <span>Export ke Markdown (.md)</span>
+                <span>{t('context.menuExportMd')}</span>
               </button>
             </>
           )}
@@ -243,7 +254,7 @@ export function ContextMenu() {
             className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--bg-hover)]"
           >
             <Pencil className="h-4 w-4 text-[var(--text-secondary)]" />
-            <span>Rename</span>
+            <span>{t('context.menuRename')}</span>
           </button>
           <button
             type="button"
@@ -251,7 +262,7 @@ export function ContextMenu() {
             className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-rose-500 hover:bg-rose-500/10"
           >
             <Trash2 className="h-4 w-4" />
-            <span>Hapus</span>
+            <span>{t('context.menuDelete')}</span>
           </button>
         </>
       )}

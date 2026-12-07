@@ -13,12 +13,14 @@ import { pdfjsLib } from '../../lib/pdfWorker';
 import { getBaseName, toVaultUrl } from '../../lib/vaultUrl';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { VaultAssetPickerModal } from './VaultAssetPickerModal';
+import { tGlobal, useTranslation } from '../../store/useLanguageStore';
 
 export function LocalPdfEmbedView({
   node,
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
+  const { t } = useTranslation();
   const src = String(node.attrs.src || '');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
@@ -55,7 +57,7 @@ export function LocalPdfEmbedView({
         setPageNum(1);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Gagal memuat PDF.');
+          setError(err instanceof Error ? err.message : tGlobal('localPdf.loadError'));
         }
       }
     }
@@ -107,7 +109,7 @@ export function LocalPdfEmbedView({
           <div className="flex min-w-0 items-center gap-2 text-[var(--text-secondary)]">
             <FileText className="h-4 w-4 shrink-0 text-rose-500" />
             <span className="truncate font-medium text-[var(--text-primary)]">
-              {src ? getBaseName(src) : 'PDF Lokal'}
+              {src ? getBaseName(src) : t('localPdf.title')}
             </span>
           </div>
 
@@ -140,17 +142,17 @@ export function LocalPdfEmbedView({
               <button
                 type="button"
                 onClick={() => openInOppositePane(src, 'pdf')}
-                title="Buka PDF di Split View"
+                title={t('localPdf.splitTooltip')}
                 className="flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Columns2 className="h-3.5 w-3.5" />
-                <span>Split</span>
+                <span>{t('common.splitShort')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
-              title="Pilih / Ganti PDF"
+              title={t('localPdf.pickTooltip')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <FolderSearch className="h-3.5 w-3.5" />
@@ -158,7 +160,7 @@ export function LocalPdfEmbedView({
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Blok"
+              title={t('common.deleteBlock')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -174,7 +176,7 @@ export function LocalPdfEmbedView({
               className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               <FolderSearch className="h-4 w-4" />
-              <span>Pilih File PDF dari Vault atau Unggah ke _assets/</span>
+              <span>{t('localPdf.emptyBtn')}</span>
             </button>
           </div>
         ) : error ? (

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { tGlobal } from './useLanguageStore';
 import { useUiStore } from './useUiStore';
 
 export type PomodoroPhase = 'focus' | 'break';
@@ -104,12 +105,12 @@ function finishSessionTransition(
   const nextPhase: PomodoroPhase = completedPhase === 'focus' ? 'break' : 'focus';
   const title =
     completedPhase === 'focus'
-      ? 'Sesi Fokus Selesai!'
-      : 'Waktu Istirahat Selesai!';
+      ? tGlobal('pomodoro.focusDoneTitle')
+      : tGlobal('pomodoro.breakDoneTitle');
   const body =
     completedPhase === 'focus'
-      ? `Saatnya istirahat ${settings.breakMinutes} menit.`
-      : `Siap untuk sesi fokus ${settings.focusMinutes} menit berikutnya.`;
+      ? tGlobal('pomodoro.focusDoneBody', { minutes: settings.breakMinutes })
+      : tGlobal('pomodoro.breakDoneBody', { minutes: settings.focusMinutes });
 
   void window.nobsidian.notify(title, body).catch(() => {});
   useUiStore.getState().showToast(`${title} ${body}`, 'info');

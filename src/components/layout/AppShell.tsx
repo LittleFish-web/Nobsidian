@@ -13,6 +13,7 @@ import {
   parseDraggedFile,
 } from '../../lib/dragTypes';
 import { usePomodoroStore } from '../../store/usePomodoroStore';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import { useSnippetStore } from '../../store/useSnippetStore';
 import { useTagStore } from '../../store/useTagStore';
@@ -50,6 +51,7 @@ function payloadToView(payload: DraggedFilePayload): PaneView {
 }
 
 export function AppShell() {
+  const { t } = useTranslation();
   const splitEnabled = useWorkspaceStore((s) => s.splitEnabled);
   const splitRatio = useWorkspaceStore((s) => s.splitRatio);
   const setSplitRatio = useWorkspaceStore((s) => s.setSplitRatio);
@@ -387,14 +389,14 @@ export function AppShell() {
   const getOverlayCaption = (): string => {
     switch (dropZone) {
       case 'split-left':
-        return `Split Kiri${dragLabel ? ` — ${dragLabel}` : ''}`;
+        return `${t('appShell.dropSplitLeft')}${dragLabel ? ` — ${dragLabel}` : ''}`;
       case 'split-right':
-        return `Split Kanan${dragLabel ? ` — ${dragLabel}` : ''}`;
+        return `${t('appShell.dropSplitRight')}${dragLabel ? ` — ${dragLabel}` : ''}`;
       case 'swap':
-        return 'Tukar Posisi Panel';
+        return t('appShell.dropSwap');
       case 'replace-left':
       case 'replace-right':
-        return `Buka di Panel Ini${dragLabel ? ` — ${dragLabel}` : ''}`;
+        return `${t('appShell.dropReplace')}${dragLabel ? ` — ${dragLabel}` : ''}`;
       default:
         return '';
     }
@@ -437,7 +439,7 @@ export function AppShell() {
               className="inline-flex items-center gap-1.5 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
               <Minimize2 className="h-3 w-3 text-[var(--accent)]" />
-              <span>Keluar Focus Mode (Ctrl+Shift+Z)</span>
+              <span>{t('appShell.exitFocusMode')}</span>
             </button>
           </div>
         </div>
@@ -483,7 +485,7 @@ export function AppShell() {
                   <button
                     type="button"
                     onClick={() => swapPanes()}
-                    title="Tukar Posisi Panel (Swap)"
+                    title={t('appShell.swapPanesTooltip')}
                     className="rounded-none p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
                   >
                     <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -491,7 +493,7 @@ export function AppShell() {
                   <button
                     type="button"
                     onClick={() => closeSplitPane('right')}
-                    title="Tutup Split View (Unsplit)"
+                    title={t('appShell.unsplitTooltip')}
                     className="rounded-none p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
                   >
                     <PanelRightClose className="h-3.5 w-3.5" />

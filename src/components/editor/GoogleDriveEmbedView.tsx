@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { ExternalLink, HardDrive, Link2, Trash2 } from 'lucide-react';
 import { extractGoogleDriveFileId } from '../../lib/mediaUtils';
+import { useTranslation } from '../../store/useLanguageStore';
 
 export function GoogleDriveEmbedView({
   node,
   updateAttributes,
   deleteNode,
 }: NodeViewProps) {
+  const { t } = useTranslation();
   const url = String(node.attrs.url || '');
   const fileId = String(node.attrs.fileId || '');
   const [editing, setEditing] = useState(!fileId);
@@ -18,9 +20,7 @@ export function GoogleDriveEmbedView({
     e.preventDefault();
     const extracted = extractGoogleDriveFileId(inputUrl);
     if (!extracted) {
-      setError(
-        'URL Google Drive tidak valid. Contoh: https://drive.google.com/file/d/FILE_ID/view',
-      );
+      setError(t('gdrive.invalidUrl'));
       return;
     }
     setError('');
@@ -48,7 +48,7 @@ export function GoogleDriveEmbedView({
               <button
                 type="button"
                 onClick={() => void window.nobsidian.openExternal(url)}
-                title="Buka di Browser"
+                title={t('common.openInBrowser')}
                 className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -57,7 +57,7 @@ export function GoogleDriveEmbedView({
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              title="Ubah URL"
+              title={t('common.changeUrl')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <Link2 className="h-3.5 w-3.5" />
@@ -65,7 +65,7 @@ export function GoogleDriveEmbedView({
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Blok"
+              title={t('common.deleteBlock')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -80,7 +80,7 @@ export function GoogleDriveEmbedView({
                 type="text"
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
-                placeholder="Tempel link Google Drive (https://drive.google.com/file/d/.../view)"
+                placeholder={t('gdrive.placeholder')}
                 className="flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
               <button

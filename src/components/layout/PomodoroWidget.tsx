@@ -8,9 +8,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { usePomodoroStore } from '../../store/usePomodoroStore';
 
 export function PomodoroWidget() {
+  const { t } = useTranslation();
   const settings = usePomodoroStore((s) => s.settings);
   const phase = usePomodoroStore((s) => s.phase);
   const secondsLeft = usePomodoroStore((s) => s.secondsLeft);
@@ -62,7 +64,7 @@ export function PomodoroWidget() {
             e.stopPropagation();
             setPopoverOpen((v) => !v);
           }}
-          title="Pengaturan Timer Pomodoro"
+          title={t('pomodoro.settingsTooltip')}
           className="flex items-center gap-1 px-1 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:opacity-80"
         >
           <Timer
@@ -71,7 +73,7 @@ export function PomodoroWidget() {
             }`}
           />
           <span className="hidden lg:inline text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
-            {phase === 'focus' ? 'Fokus' : 'Rehat'}
+            {phase === 'focus' ? t('pomodoro.focusShort') : t('pomodoro.breakShort')}
           </span>
           <span className="font-mono font-semibold tabular-nums">{formatted}</span>
         </button>
@@ -82,7 +84,7 @@ export function PomodoroWidget() {
             e.stopPropagation();
             toggleRunning();
           }}
-          title={running ? 'Jeda Timer' : 'Mulai Timer'}
+          title={running ? t('pomodoro.pauseTooltip') : t('pomodoro.startTooltip')}
           className="rounded-none p-0.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           {running ? (
@@ -98,7 +100,7 @@ export function PomodoroWidget() {
             e.stopPropagation();
             reset();
           }}
-          title="Reset Timer"
+          title={t('pomodoro.resetTooltip')}
           className="rounded-none p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           <RotateCcw className="h-3 w-3" />
@@ -112,7 +114,7 @@ export function PomodoroWidget() {
         >
           <div className="mb-2.5 flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
             <span className="font-semibold text-[var(--text-primary)]">
-              Pomodoro Timer
+              {t('pomodoro.title')}
             </span>
             <span
               className={`px-1.5 py-0.5 text-[10px] font-medium ${
@@ -121,13 +123,15 @@ export function PomodoroWidget() {
                   : 'bg-emerald-500/15 text-emerald-500'
               }`}
             >
-              {phase === 'focus' ? 'Sesi Fokus' : 'Sesi Istirahat'}
+              {phase === 'focus'
+                ? t('pomodoro.focusSession')
+                : t('pomodoro.breakSession')}
             </span>
           </div>
 
           <div className="space-y-2.5">
             <label className="flex items-center justify-between gap-2 text-[var(--text-secondary)]">
-              <span>Durasi Fokus (menit)</span>
+              <span>{t('pomodoro.focusDuration')}</span>
               <input
                 type="number"
                 min={1}
@@ -141,7 +145,7 @@ export function PomodoroWidget() {
             </label>
 
             <label className="flex items-center justify-between gap-2 text-[var(--text-secondary)]">
-              <span>Durasi Istirahat (menit)</span>
+              <span>{t('pomodoro.breakDuration')}</span>
               <input
                 type="number"
                 min={1}
@@ -167,7 +171,11 @@ export function PomodoroWidget() {
                 ) : (
                   <VolumeX className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                 )}
-                <span>{settings.soundEnabled ? 'Suara Aktif' : 'Suara Bisu'}</span>
+                <span>
+                  {settings.soundEnabled
+                    ? t('pomodoro.soundOn')
+                    : t('pomodoro.soundOff')}
+                </span>
               </button>
 
               <button
@@ -176,11 +184,11 @@ export function PomodoroWidget() {
                   skipPhase();
                   setPopoverOpen(false);
                 }}
-                title="Selesaikan sesi ini dan lanjut ke fase berikutnya"
+                title={t('pomodoro.skipTooltip')}
                 className="inline-flex items-center gap-1 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
               >
                 <SkipForward className="h-3 w-3" />
-                <span>Lewati</span>
+                <span>{t('pomodoro.skip')}</span>
               </button>
             </div>
           </div>

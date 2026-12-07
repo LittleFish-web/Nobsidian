@@ -21,6 +21,7 @@ import {
 } from '../../lib/noteUtils';
 import { extractTagsFromContent } from '../../lib/tagUtils';
 import { stripKnownExtension } from '../../lib/vaultUrl';
+import { tGlobal, useTranslation } from '../../store/useLanguageStore';
 import { useMediaBridgeStore } from '../../store/useMediaBridgeStore';
 import { type OutlineHeading, useOutlineStore } from '../../store/useOutlineStore';
 import { useSearchStore } from '../../store/useSearchStore';
@@ -68,7 +69,7 @@ function extractOutlineHeadings(ed: Editor | null): OutlineHeading[] {
         headings.push({
           id: `h-${pos}`,
           level: level as 1 | 2 | 3,
-          text: text || 'Tanpa Judul',
+          text: text || tGlobal('common.untitled'),
           pos,
         });
       }
@@ -80,6 +81,7 @@ function extractOutlineHeadings(ed: Editor | null): OutlineHeading[] {
 }
 
 export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
+  const { t, lang } = useTranslation();
   const refreshTree = useVaultStore((s) => s.refreshTree);
   const externalUpdate = useVaultStore((s) => s.externalUpdate);
   const showToast = useUiStore((s) => s.showToast);
@@ -124,9 +126,9 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
       Placeholder.configure({
         placeholder: ({ node }) => {
           if (node.type.name === 'heading') {
-            return 'Judul bagian...';
+            return tGlobal('editor.headingPlaceholder');
           }
-          return 'Ketik "/" untuk blok & embed, "$...$" untuk LaTeX, atau "[[" untuk wikilink...';
+          return tGlobal('editor.paragraphPlaceholder');
         },
       }),
       TaskList,
@@ -214,6 +216,12 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
   const editorRef = useRef(editor);
   editorRef.current = editor;
 
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) {
+      editor.view.dispatch(editor.state.tr);
+    }
+  }, [lang, editor]);
+
   const insertDroppedOrPastedImage = async (file: File, pos?: number) => {
     const activeEditor = editorRef.current;
     if (!activeEditor) return;
@@ -235,10 +243,10 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
       } else {
         activeEditor.chain().focus().insertContent(nodeContent).run();
       }
-      showToast(`Gambar disimpan ke ${saved.relativePath}`, 'success');
+      showToast(t('editor.imageSaved', { path: saved.relativePath }), 'success');
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyimpan gambar ke _assets/.',
+        err instanceof Error ? err.message : t('editor.imageSaveError'),
         'error',
       );
     }
@@ -285,7 +293,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
     } catch (err) {
       setSaveStatus('dirty');
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyimpan catatan.',
+        err instanceof Error ? err.message : t('editor.saveError'),
         'error',
       );
     }
@@ -313,7 +321,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
         const raw = await window.nobsidian.readFile(filePath);
         if (cancelled) return;
         const fallbackTitle = stripKnownExtension(
-          filePath.split('/').pop() || 'Tanpa Judul',
+          filePath.split('/').pop() || t('common.untitled'),
         );
         const parsed = parseNoteJson(raw, fallbackTitle);
         docRef.current = parsed;
@@ -331,7 +339,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
       } catch (err) {
         if (!cancelled) {
           showToast(
-            err instanceof Error ? err.message : 'Gagal membuka catatan.',
+            err instanceof Error ? err.message : t('editor.openError'),
             'error',
           );
         }
@@ -603,7 +611,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
-        Membuka catatan...
+        {t('editor.loading')}
       </div>
     );
   }
@@ -620,20 +628,24 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
         }`}
       >
         <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-          <span>Ketik</span>
+          <span>{t('editor.hintType')}</span>
           <kbd className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono">/</kbd>
-          <span>untuk blok & embed •</span>
+          <span>{t('editor.hintSlash')}</span>
           <kbd className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono">[[</kbd>
-          <span className="hidden md:inline">untuk wikilink • Drop/Paste gambar ke _assets/</span>
+          <span className="hidden md:inline">{t('editor.hintWikilink')}</span>
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
           {docState?.meta.updatedAt && (
             <span className="hidden lg:inline">
-              Diperbarui{' '}
-              {new Date(docState.meta.updatedAt).toLocaleTimeString('id-ID', {
-                hour: '2-digit',
-                minute: '2-digit',
+              {t('editor.updatedAt', {
+                time: new Date(docState.meta.updatedAt).toLocaleTimeString(
+                  lang === 'en' ? 'en-US' : 'id-ID',
+                  {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  },
+                ),
               })}
             </span>
           )}
@@ -641,17 +653,17 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
             {saveStatus === 'saving' ? (
               <>
                 <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
-                <span>Menyimpan...</span>
+                <span>{t('common.saving')}</span>
               </>
             ) : saveStatus === 'dirty' ? (
               <>
                 <Clock className="h-3 w-3 text-amber-500" />
-                <span>Belum disimpan</span>
+                <span>{t('common.unsaved')}</span>
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-                <span>Tersimpan</span>
+                <span>{t('common.saved')}</span>
               </>
             )}
           </span>
@@ -662,7 +674,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
               type="button"
               onClick={() => setExportMenuOpen((v) => !v)}
               disabled={exportingFormat !== null}
-              title="Export Catatan (.pdf / .md)"
+              title={t('editor.exportTooltip')}
               className="inline-flex items-center gap-1 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-60"
             >
               {exportingFormat ? (
@@ -670,7 +682,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
               ) : (
                 <Download className="h-3 w-3" />
               )}
-              <span>Export</span>
+              <span>{t('editor.exportBtn')}</span>
               <ChevronDown className="h-3 w-3 opacity-70" />
             </button>
 
@@ -682,7 +694,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <FileText className="h-3.5 w-3.5 text-rose-500" />
-                  <span>Export ke PDF (.pdf)</span>
+                  <span>{t('editor.exportPdf')}</span>
                 </button>
                 <button
                   type="button"
@@ -690,7 +702,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
                   className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <FileCode2 className="h-3.5 w-3.5 text-sky-500" />
-                  <span>Export ke Markdown (.md)</span>
+                  <span>{t('editor.exportMd')}</span>
                 </button>
               </div>
             )}
@@ -714,13 +726,13 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
               editor?.commands.focus('start');
             }
           }}
-          placeholder="Judul Catatan"
+          placeholder={t('editor.titlePlaceholder')}
           className="mb-4 w-full bg-transparent text-3xl font-bold tracking-tight text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
         />
 
         {docState && docState.links.length > 0 && (
           <div className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <span>Tautan:</span>
+            <span>{t('editor.linksLabel')}</span>
             {docState.links.map((link) => (
               <span
                 key={link}
@@ -733,7 +745,7 @@ export function NoteEditor({ filePath, paneId }: NoteEditorProps) {
         )}
 
         <div ref={editorContainerRef} className="relative pl-9 -ml-9">
-          <ErrorBoundary key={filePath} title="Editor Catatan Mengalami Kesalahan">
+          <ErrorBoundary key={filePath} title={t('editor.errorBoundaryTitle')}>
             <BlockDragHandle editor={editor} containerRef={editorContainerRef} />
             <EditorContent editor={editor} />
           </ErrorBoundary>

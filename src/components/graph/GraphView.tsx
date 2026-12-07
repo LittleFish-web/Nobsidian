@@ -3,12 +3,14 @@ import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d';
 import { Hash, RefreshCw, RotateCcw } from 'lucide-react';
 import { stripKnownExtension } from '../../lib/vaultUrl';
 import { useThemeStore } from '../../store/useThemeStore';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useVaultStore } from '../../store/useVaultStore';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { GraphData, GraphLink, GraphNode, GraphNodeKind } from '../../types/graph';
 import type { FileNode, GraphNoteMeta } from '../../types/vault';
 
 export function GraphView() {
+  const { t } = useTranslation();
   const vault = useVaultStore((s) => s.vault);
   const tree = useVaultStore((s) => s.tree);
   const noteRevision = useVaultStore((s) => s.noteRevision);
@@ -295,13 +297,13 @@ export function GraphView() {
       <div className="absolute left-4 top-4 z-10 flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 p-3 text-xs shadow-lg backdrop-blur-md">
         <div className="flex items-center justify-between gap-4">
           <span className="font-semibold text-[var(--text-primary)]">
-            Knowledge Graph
+            {t('graph.title')}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => void loadGraphIndex()}
-              title="Segarkan Indeks"
+              title={t('graph.refreshTooltip')}
               className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -309,7 +311,7 @@ export function GraphView() {
             <button
               type="button"
               onClick={() => fgRef.current?.zoomToFit(400, 40)}
-              title="Reset Zoom"
+              title={t('graph.resetZoomTooltip')}
               className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -324,7 +326,7 @@ export function GraphView() {
             onChange={(e) => setShowMedia(e.target.checked)}
             className="accent-[var(--accent)]"
           />
-          <span>Tampilkan Media (PDF/Gambar)</span>
+          <span>{t('graph.showMedia')}</span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-2 text-[var(--text-secondary)]">
@@ -334,7 +336,7 @@ export function GraphView() {
             onChange={(e) => setShowFolderLinks(e.target.checked)}
             className="accent-[var(--accent)]"
           />
-          <span>Tampilkan Hierarki Folder</span>
+          <span>{t('graph.showFolders')}</span>
         </label>
 
         {/* Tag Filter */}
@@ -346,7 +348,7 @@ export function GraphView() {
             aria-label="Filter berdasarkan tag"
             className="min-w-0 flex-1 rounded-none border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
           >
-            <option value="">Semua Tag</option>
+            <option value="">{t('graph.allTags')}</option>
             {availableTags.map((tag) => (
               <option key={tag} value={tag}>
                 #{tag}
@@ -358,24 +360,24 @@ export function GraphView() {
         {/* Legend */}
         <div className="mt-1 flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Folder
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {t('graph.legendFolder')}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> Catatan
+            <span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> {t('graph.legendNote')}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Media
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> {t('graph.legendMedia')}
           </span>
         </div>
 
         <div className="text-[11px] text-[var(--text-muted)]">
-          {graphData.nodes.length} node • {graphData.links.length} tautan
+          {t('graph.stats', { nodes: graphData.nodes.length, links: graphData.links.length })}
         </div>
       </div>
 
       {graphData.nodes.length === 0 ? (
         <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
-          Belum ada catatan atau file di Vault untuk divisualisasikan.
+          {t('graph.empty')}
         </div>
       ) : (
         <ForceGraph2D

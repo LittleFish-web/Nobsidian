@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useUiStore } from '../../store/useUiStore';
 
 export function PromptModal() {
+  const { t } = useTranslation();
   const promptModal = useUiStore((s) => s.promptModal);
   const closePrompt = useUiStore((s) => s.closePrompt);
 
@@ -76,20 +78,22 @@ export function PromptModal() {
           <button
             type="button"
             onClick={closePrompt}
-            className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+            className="rounded-none border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
-            Batal
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={submitting || (promptModal.mode === 'input' && !value.trim())}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-medium text-white transition-opacity disabled:opacity-50 ${
+            className={`rounded-none px-3.5 py-1.5 text-xs font-medium text-white transition-opacity disabled:opacity-50 ${
               promptModal.danger
                 ? 'bg-rose-600 hover:bg-rose-500'
                 : 'bg-[var(--accent)] hover:opacity-90'
             }`}
           >
-            {submitting ? 'Memproses...' : promptModal.confirmLabel || 'OK'}
+            {submitting
+              ? t('common.processing')
+              : promptModal.confirmLabel || t('common.ok')}
           </button>
         </div>
       </form>

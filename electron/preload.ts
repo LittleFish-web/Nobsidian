@@ -29,6 +29,14 @@ const nobsiApi = {
   getTagIndex: () => ipcRenderer.invoke('vault:getTagIndex'),
   notify: (title: string, body: string) =>
     ipcRenderer.invoke('app:notify', title, body),
+  getLanguage: () => ipcRenderer.invoke('app:getLanguage'),
+  setLanguage: (lang: 'id' | 'en') => ipcRenderer.invoke('app:setLanguage', lang),
+  onLanguageChanged: (cb: (lang: 'id' | 'en') => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, lang: 'id' | 'en') =>
+      cb(lang);
+    ipcRenderer.on('app:languageChanged', listener);
+    return () => ipcRenderer.removeListener('app:languageChanged', listener);
+  },
   quickCapture: {
     save: (payload: { text: string; target: 'daily' | 'inbox' }) =>
       ipcRenderer.invoke('quickCapture:save', payload),

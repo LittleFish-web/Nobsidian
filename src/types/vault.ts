@@ -117,6 +117,9 @@ export interface NobsidianApi {
   getBacklinks: (relPath: string) => Promise<BacklinkEntry[]>;
   getTagIndex: () => Promise<TagIndexEntry[]>;
   notify: (title: string, body: string) => Promise<void>;
+  getLanguage: () => Promise<'id' | 'en'>;
+  setLanguage: (lang: 'id' | 'en') => Promise<'id' | 'en'>;
+  onLanguageChanged: (cb: (lang: 'id' | 'en') => void) => () => void;
   quickCapture: {
     save: (payload: QuickCapturePayload) => Promise<QuickCaptureResult>;
     close: () => Promise<void>;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useTranslation } from '../../store/useLanguageStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import {
   getSearchHighlightState,
@@ -13,6 +14,7 @@ interface InNoteFindBarProps {
 }
 
 export function InNoteFindBar({ editor }: InNoteFindBarProps) {
+  const { t } = useTranslation();
   const isOpen = useSearchStore((s) => s.isOpen);
   const mode = useSearchStore((s) => s.mode);
   const query = useSearchStore((s) => s.query);
@@ -102,14 +104,14 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
           onClick={() => setMode('vault')}
           className="px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-none"
         >
-          Semua Vault
+          {t('search.allVault')}
         </button>
         <button
           type="button"
           onClick={() => setMode('note')}
           className="bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] rounded-none"
         >
-          Catatan Ini
+          {t('search.thisNote')}
         </button>
       </div>
 
@@ -128,7 +130,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
             stepMatch(e.shiftKey ? -1 : 1);
           }
         }}
-        placeholder="Cari dalam catatan..."
+        placeholder={t('findBar.placeholder')}
         className="w-44 select-text border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-xs text-[var(--text-primary)] caret-[var(--accent)] outline-none focus:border-[var(--accent)] rounded-none"
       />
 
@@ -139,7 +141,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
       <button
         type="button"
         onClick={toggleCaseSensitive}
-        title="Cocokkan Huruf Besar/Kecil (Case Sensitive)"
+        title={t('search.caseSensitiveTooltip')}
         aria-pressed={caseSensitive}
         className={`border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors rounded-none ${
           caseSensitive
@@ -154,7 +156,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
         type="button"
         onClick={() => stepMatch(-1)}
         disabled={matchCount === 0}
-        title="Sebelumnya (Shift+Enter)"
+        title={t('findBar.prevTooltip')}
         className="p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-40 rounded-none"
       >
         <ChevronUp className="h-3.5 w-3.5" />
@@ -164,7 +166,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
         type="button"
         onClick={() => stepMatch(1)}
         disabled={matchCount === 0}
-        title="Berikutnya (Enter)"
+        title={t('findBar.nextTooltip')}
         className="p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-40 rounded-none"
       >
         <ChevronDown className="h-3.5 w-3.5" />
@@ -176,7 +178,7 @@ export function InNoteFindBar({ editor }: InNoteFindBarProps) {
           closeSearch();
           editor?.commands.focus();
         }}
-        title="Tutup (Esc)"
+        title={t('common.closeEsc')}
         className="p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] rounded-none"
       >
         <X className="h-3.5 w-3.5" />

@@ -3,6 +3,7 @@ import { Excalidraw } from '@excalidraw/excalidraw';
 import { CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { type CanvasDocument, parseCanvasJson } from '../../lib/canvasUtils';
 import { getBaseName } from '../../lib/vaultUrl';
+import { tGlobal, useTranslation } from '../../store/useLanguageStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUiStore } from '../../store/useUiStore';
 
@@ -11,6 +12,7 @@ interface CanvasViewerProps {
 }
 
 export function CanvasViewer({ filePath }: CanvasViewerProps) {
+  const { t } = useTranslation();
   const theme = useThemeStore((s) => s.theme);
   const showToast = useUiStore((s) => s.showToast);
 
@@ -48,7 +50,7 @@ export function CanvasViewer({ filePath }: CanvasViewerProps) {
     } catch (err) {
       setSaveStatus('dirty');
       showToast(
-        err instanceof Error ? err.message : 'Gagal menyimpan Canvas.',
+        err instanceof Error ? err.message : tGlobal('canvas.saveError'),
         'error',
       );
     }
@@ -71,7 +73,7 @@ export function CanvasViewer({ filePath }: CanvasViewerProps) {
       } catch (err) {
         if (!cancelled) {
           showToast(
-            err instanceof Error ? err.message : 'Gagal membuka file Canvas.',
+            err instanceof Error ? err.message : tGlobal('canvas.openError'),
             'error',
           );
         }
@@ -134,7 +136,7 @@ export function CanvasViewer({ filePath }: CanvasViewerProps) {
   if (loading || !initialDoc) {
     return (
       <div className="flex h-full items-center justify-center bg-[var(--bg-primary)] text-sm text-[var(--text-muted)]">
-        Memuat Infinite Canvas...
+        {t('canvas.loading')}
       </div>
     );
   }
@@ -143,23 +145,23 @@ export function CanvasViewer({ filePath }: CanvasViewerProps) {
     <div className="flex h-full w-full flex-col overflow-hidden rounded-none bg-[var(--bg-primary)]">
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 text-[11px] text-[var(--text-muted)]">
         <span className="truncate font-medium text-[var(--text-secondary)]">
-          Excalidraw Canvas — {getBaseName(filePath)}
+          {t('canvas.headerPrefix')} — {getBaseName(filePath)}
         </span>
         <span className="inline-flex items-center gap-1">
           {saveStatus === 'saving' ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin text-sky-500" />
-              <span>Menyimpan...</span>
+              <span>{t('common.saving')}</span>
             </>
           ) : saveStatus === 'dirty' ? (
             <>
               <Clock className="h-3 w-3 text-amber-500" />
-              <span>Belum disimpan</span>
+              <span>{t('common.unsaved')}</span>
             </>
           ) : (
             <>
               <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-              <span>Tersimpan</span>
+              <span>{t('common.saved')}</span>
             </>
           )}
         </span>

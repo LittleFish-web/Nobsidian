@@ -3,6 +3,7 @@ import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import katex from 'katex';
 import { Pencil, Sigma, Trash2 } from 'lucide-react';
 import { createMountedMathfield } from '../../lib/mathliveSetup';
+import { useTranslation } from '../../store/useLanguageStore';
 
 export function MathBlockView({
   node,
@@ -12,6 +13,7 @@ export function MathBlockView({
   deleteNode,
   selected,
 }: NodeViewProps) {
+  const { t } = useTranslation();
   const latex = typeof node.attrs.latex === 'string' ? node.attrs.latex : '';
   const [editing, setEditing] = useState(latex === '');
   const hostRef = useRef<HTMLDivElement>(null);
@@ -182,10 +184,10 @@ export function MathBlockView({
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 px-3 py-1 text-[11px] text-[var(--text-muted)] select-none">
           <span className="inline-flex items-center gap-1.5">
             <Sigma className="h-3.5 w-3.5 text-indigo-500" />
-            <span className="font-medium text-[var(--text-secondary)]">Persamaan</span>
+            <span className="font-medium text-[var(--text-secondary)]">{t('math.title')}</span>
             {editing && (
               <span className="hidden sm:inline">
-                • Ketik x^2, a/b, \alpha+Spasi • Esc / klik luar untuk selesai
+                {t('math.hint')}
               </span>
             )}
           </span>
@@ -194,7 +196,7 @@ export function MathBlockView({
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                title="Edit Persamaan Visual"
+                title={t('math.editTooltip')}
                 className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Pencil className="h-3 w-3" />
@@ -203,7 +205,7 @@ export function MathBlockView({
             <button
               type="button"
               onClick={deleteNode}
-              title="Hapus Persamaan"
+              title={t('math.deleteTooltip')}
               className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -240,7 +242,7 @@ export function MathBlockView({
             />
           ) : (
             <span className="text-xs text-[var(--text-muted)]">
-              Klik untuk menulis persamaan visual (WYSIWYG)
+              {t('math.emptyPrompt')}
             </span>
           )}
         </div>
