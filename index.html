@@ -7,6 +7,11 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      if (window.location.protocol === 'file:') {
+        window.EXCALIDRAW_ASSET_PATH = './';
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -84,6 +84,8 @@ async function loadNoteForExport(
 
 function getKatexPrintCss(): string {
   const candidates = [
+    path.resolve(__dirname, '..', 'dist', 'katex'),
+    path.resolve(app.getAppPath(), 'dist', 'katex'),
     path.resolve(__dirname, '..', 'node_modules', 'katex', 'dist'),
     path.resolve(app.getAppPath(), 'node_modules', 'katex', 'dist'),
     path.resolve(process.cwd(), 'node_modules', 'katex', 'dist'),
@@ -94,7 +96,16 @@ function getKatexPrintCss(): string {
     if (fs.existsSync(cssPath)) {
       const css = fs.readFileSync(cssPath, 'utf-8');
       return css.replace(/url\((['"]?)fonts\/([^)'"]+)\1\)/g, (_m, _q, fontFile) => {
-        const fontAbs = path.join(distDir, 'fonts', String(fontFile));
+        const cleanFontFile = String(fontFile);
+        const fontAbs = path.join(distDir, 'fonts', cleanFontFile);
+        if (cleanFontFile.toLowerCase().endsWith('.woff2') && fs.existsSync(fontAbs)) {
+          try {
+            const b64 = fs.readFileSync(fontAbs).toString('base64');
+            return `url("data:font/woff2;base64,${b64}")`;
+          } catch {
+            // Fall through to URL fallback
+          }
+        }
         return `url("${pathToFileURL(fontAbs).href}")`;
       });
     }

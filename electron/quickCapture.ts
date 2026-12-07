@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import type { JSONContent } from '@tiptap/react';
-import { BrowserWindow, globalShortcut, screen } from 'electron';
+import { app, BrowserWindow, globalShortcut, screen } from 'electron';
 import { createDailyNoteDocument, createEmptyNote, getLocalDateString, parseNoteJson } from '../src/lib/noteUtils';
 import { extractTagsFromContent } from '../src/lib/tagUtils';
 import type { NoteDocument } from '../src/types/note';
@@ -19,6 +20,7 @@ function createQuickCaptureWindow(): BrowserWindow {
   const x = Math.round(workArea.x + (workArea.width - width) / 2);
   const y = Math.round(workArea.y + Math.max(48, workArea.height * 0.14));
 
+  const iconCandidate = path.join(__dirname, '../build/icon.png');
   const win = new BrowserWindow({
     width,
     height,
@@ -32,6 +34,7 @@ function createQuickCaptureWindow(): BrowserWindow {
     skipTaskbar: true,
     show: false,
     backgroundColor: '#191919',
+    ...(fs.existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -40,14 +43,14 @@ function createQuickCaptureWindow(): BrowserWindow {
     },
   });
 
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+  const devServerUrl = !app.isPackaged ? process.env.VITE_DEV_SERVER_URL : undefined;
   if (devServerUrl) {
     const url = new URL(devServerUrl);
-    url.searchParams.set('window', 'quick-capture');
+    url.hash = '/quick-capture';
     void win.loadURL(url.toString());
   } else {
     void win.loadFile(path.join(__dirname, '../dist/index.html'), {
-      query: { window: 'quick-capture' },
+      hash: '/quick-capture',
     });
   }
 

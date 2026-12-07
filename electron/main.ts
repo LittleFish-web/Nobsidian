@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, globalShortcut, shell } from 'electron';
 import { registerIpcHandlers } from './ipc/registerIpc';
@@ -15,6 +16,7 @@ registerVaultScheme();
 let mainWindow: BrowserWindow | null = null;
 
 function createMainWindow(): BrowserWindow {
+  const iconCandidate = path.join(__dirname, '../build/icon.png');
   const win = new BrowserWindow({
     width: 1380,
     height: 860,
@@ -23,6 +25,7 @@ function createMainWindow(): BrowserWindow {
     title: 'Nobsidian',
     backgroundColor: '#191919',
     autoHideMenuBar: true,
+    ...(fs.existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -39,7 +42,7 @@ function createMainWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+  const devServerUrl = !app.isPackaged ? process.env.VITE_DEV_SERVER_URL : undefined;
   if (devServerUrl) {
     void win.loadURL(devServerUrl);
   } else {

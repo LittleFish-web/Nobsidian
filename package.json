@@ -1,6 +1,6 @@
 {
   "name": "nobsidian",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Standalone Notion + Obsidian hybrid desktop workspace",
   "type": "module",
@@ -10,7 +10,8 @@
     "typecheck": "node scripts/typecheck.mjs",
     "build:electron": "node scripts/build-electron.mjs",
     "build": "node scripts/build.mjs",
-    "dist": "node scripts/build.mjs && electron-builder --win"
+    "dist": "node scripts/dist.mjs --target nsis",
+    "dist:portable": "node scripts/dist.mjs --target portable"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.17.6",
@@ -51,18 +52,31 @@
   "build": {
     "appId": "com.nobsidian.app",
     "productName": "Nobsidian",
+    "npmRebuild": false,
+    "afterPack": "scripts/after-pack.cjs",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "package.json"
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**/*"
     ],
     "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
       "target": [
         {
           "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
           "arch": [
             "x64"
           ]
@@ -71,7 +85,15 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nobsidian",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable.${ext}"
     }
   }
 }

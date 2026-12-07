@@ -6,7 +6,9 @@ import { useVaultStore } from './store/useVaultStore';
 
 const IS_QUICK_CAPTURE =
   typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).get('window') === 'quick-capture';
+  (window.location.hash.startsWith('#/quick-capture') ||
+    window.location.hash === '#quick-capture' ||
+    new URLSearchParams(window.location.search).get('window') === 'quick-capture');
 
 export function App() {
   const vault = useVaultStore((s) => s.vault);
